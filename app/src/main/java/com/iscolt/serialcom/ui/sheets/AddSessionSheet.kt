@@ -1,0 +1,251 @@
+package com.iscolt.serialcom.ui.sheets
+
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.iscolt.serialcom.R
+import com.iscolt.serialcom.model.SessionKind
+import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
+
+data class NewSessionDraft(
+    val kind: SessionKind,
+    val devicePath: String,
+    val targetPath: String,
+    val baudRate: String,
+    val dataBits: String,
+    val parity: String,
+    val stopBits: String,
+    val flowControl: String,
+    val lineEnding: String,
+    val autoReconnect: Boolean,
+    val openAfterCreate: Boolean
+)
+
+@Composable
+fun AddSessionSheet(
+    onDismiss: () -> Unit,
+    onCreate: (NewSessionDraft) -> Unit = {}
+) {
+    val defaultPath = stringResource(R.string.default_device_path)
+    val defaultBaudRate = stringResource(R.string.default_baud_rate)
+    val defaultDataBits = stringResource(R.string.data_bits_8)
+    val defaultParity = stringResource(R.string.parity_none)
+    val defaultStopBits = stringResource(R.string.stop_bits_1)
+    val defaultFlowControl = stringResource(R.string.flow_control_none)
+    val defaultLineEnding = stringResource(R.string.line_ending_none)
+    var kind by remember { mutableStateOf(SessionKind.Serial) }
+    var path by remember(defaultPath) { mutableStateOf(defaultPath) }
+    var targetPath by remember { mutableStateOf("") }
+    var baudRate by remember(defaultBaudRate) { mutableStateOf(defaultBaudRate) }
+    var dataBits by remember(defaultDataBits) { mutableStateOf(defaultDataBits) }
+    var parity by remember(defaultParity) { mutableStateOf(defaultParity) }
+    var stopBits by remember(defaultStopBits) { mutableStateOf(defaultStopBits) }
+    var flowControl by remember(defaultFlowControl) { mutableStateOf(defaultFlowControl) }
+    var lineEnding by remember(defaultLineEnding) { mutableStateOf(defaultLineEnding) }
+    var autoReconnect by remember { mutableStateOf(true) }
+    var openAfterCreate by remember { mutableStateOf(true) }
+
+    ConnectionFormSheet(
+        title = stringResource(R.string.add_session),
+        kind = kind,
+        devicePath = path,
+        targetPath = targetPath,
+        baudRate = baudRate,
+        dataBits = dataBits,
+        parity = parity,
+        stopBits = stopBits,
+        flowControl = flowControl,
+        lineEnding = lineEnding,
+        autoReconnect = autoReconnect,
+        openAfterCreate = openAfterCreate,
+        primaryAction = stringResource(R.string.action_create),
+        onKindChange = { kind = it },
+        onDevicePathChange = { path = it },
+        onTargetPathChange = { targetPath = it },
+        onBaudRateChange = { baudRate = it },
+        onDataBitsChange = { dataBits = it },
+        onParityChange = { parity = it },
+        onStopBitsChange = { stopBits = it },
+        onFlowControlChange = { flowControl = it },
+        onLineEndingChange = { lineEnding = it },
+        onAutoReconnectChange = { autoReconnect = it },
+        onOpenAfterCreateChange = { openAfterCreate = it },
+        onDismiss = onDismiss,
+        onPrimaryAction = {
+            onCreate(NewSessionDraft(kind, path, targetPath, baudRate, dataBits, parity, stopBits, flowControl, lineEnding, autoReconnect, openAfterCreate))
+            onDismiss()
+        }
+    )
+}
+
+@Composable
+fun ConnectionFormSheet(
+    title: String,
+    kind: SessionKind,
+    devicePath: String,
+    targetPath: String,
+    baudRate: String,
+    dataBits: String,
+    parity: String,
+    stopBits: String,
+    flowControl: String,
+    lineEnding: String,
+    autoReconnect: Boolean,
+    openAfterCreate: Boolean,
+    primaryAction: String,
+    onKindChange: (SessionKind) -> Unit,
+    onDevicePathChange: (String) -> Unit,
+    onTargetPathChange: (String) -> Unit,
+    onBaudRateChange: (String) -> Unit,
+    onDataBitsChange: (String) -> Unit,
+    onParityChange: (String) -> Unit,
+    onStopBitsChange: (String) -> Unit,
+    onFlowControlChange: (String) -> Unit,
+    onLineEndingChange: (String) -> Unit,
+    onAutoReconnectChange: (Boolean) -> Unit,
+    onOpenAfterCreateChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onPrimaryAction: () -> Unit
+) {
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearFocusAndHideKeyboardOnTap()
+            .pointerInput(selectedTabIndex) {
+                var horizontalDrag = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { horizontalDrag = 0f },
+                    onHorizontalDrag = { change, dragAmount ->
+                        horizontalDrag += dragAmount
+                    },
+                    onDragEnd = {
+                        if (horizontalDrag <= -80.dp.toPx() && selectedTabIndex == 0) {
+                            selectedTabIndex = 1
+                        } else if (horizontalDrag >= 80.dp.toPx() && selectedTabIndex == 1) {
+                            selectedTabIndex = 0
+                        }
+                    },
+                    onDragCancel = { horizontalDrag = 0f }
+                )
+            }
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+
+        TabRow(selectedTabIndex = selectedTabIndex) {
+            Tab(
+                selected = selectedTabIndex == 0,
+                onClick = { selectedTabIndex = 0 },
+                text = { Text(stringResource(R.string.settings_tab_basic)) }
+            )
+            Tab(
+                selected = selectedTabIndex == 1,
+                onClick = { selectedTabIndex = 1 },
+                text = { Text(stringResource(R.string.settings_tab_advanced)) }
+            )
+        }
+        if (selectedTabIndex == 0) {
+            Text(stringResource(R.string.field_connection_type), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = kind == SessionKind.Serial,
+                    onClick = { onKindChange(SessionKind.Serial) },
+                    label = { Text(stringResource(R.string.session_type_serial)) }
+                )
+                FilterChip(
+                    selected = kind == SessionKind.Forward,
+                    onClick = { onKindChange(SessionKind.Forward) },
+                    label = { Text(stringResource(R.string.session_type_forward)) }
+                )
+            }
+            DevicePathPicker(
+                label = stringResource(R.string.field_device_path),
+                selectedPath = devicePath,
+                onSelected = onDevicePathChange
+            )
+            if (kind == SessionKind.Forward) {
+                DevicePathPicker(
+                    label = stringResource(R.string.field_target_device_path),
+                    selectedPath = targetPath,
+                    onSelected = onTargetPathChange
+                )
+            }
+            SerialChoiceRow(
+                label = stringResource(R.string.field_baud_rate),
+                options = listOf(
+                    stringResource(R.string.baud_rate_9600),
+                    stringResource(R.string.baud_rate_115200),
+                    stringResource(R.string.baud_rate_921600)
+                ),
+                selected = baudRate,
+                onSelected = onBaudRateChange
+            )
+            SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
+        } else {
+            SerialAdvancedFields(
+                dataBits = dataBits,
+                parity = parity,
+                stopBits = stopBits,
+                flowControl = flowControl,
+                lineEnding = lineEnding,
+                autoReconnect = autoReconnect,
+                openAfterCreate = openAfterCreate,
+                onDataBitsChange = onDataBitsChange,
+                onParityChange = onParityChange,
+                onStopBitsChange = onStopBitsChange,
+                onFlowControlChange = onFlowControlChange,
+                onLineEndingChange = onLineEndingChange,
+                onAutoReconnectChange = onAutoReconnectChange,
+                onOpenAfterCreateChange = onOpenAfterCreateChange
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(onClick = onPrimaryAction, modifier = Modifier.weight(1f)) { Text(primaryAction) }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AddSessionSheetPreview() {
+    AddSessionSheet(onDismiss = {})
+}
+
+
+
+
+
+
