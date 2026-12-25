@@ -86,6 +86,25 @@ fun AppDrawerSessionItem(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        SessionHeader(
+            session = session,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+
+
+@Composable
+fun SessionHeader(
+    session: SessionItem,
+    fontWeight: FontWeight? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         androidx.compose.foundation.layout.Spacer(
             modifier = Modifier
                 .padding(end = 14.dp)
@@ -95,11 +114,9 @@ fun AppDrawerSessionItem(
                     CircleShape
                 )
         )
-        SessionName(session = session, fontWeight = FontWeight.Medium)
+        SessionName(session = session, fontWeight = fontWeight)
     }
 }
-
-
 
 @Composable
 fun SessionName(
@@ -112,7 +129,11 @@ fun SessionName(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(stringResource(session.nameResId), fontWeight = fontWeight)
+        Text(
+            stringResource(session.nameResId),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = fontWeight
+        )
         if (session.targetNameResId != null) {
             Text(stringResource(R.string.connection_forward_icon))
             Text(stringResource(session.targetNameResId))
