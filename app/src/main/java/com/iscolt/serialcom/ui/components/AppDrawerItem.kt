@@ -130,14 +130,10 @@ fun SessionName(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            stringResource(session.nameResId),
+            stringResource(session.subtitleResId),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = fontWeight
         )
-        if (session.targetNameResId != null) {
-            Text(stringResource(R.string.connection_forward_icon))
-            Text(stringResource(session.targetNameResId))
-        }
     }
 }
 
