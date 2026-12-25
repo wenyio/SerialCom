@@ -1,4 +1,4 @@
-package com.example.serialcom
+package com.iscolt.serialcom
 
 import org.junit.Test
 

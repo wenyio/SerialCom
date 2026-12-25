@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.serialcom"
+    namespace = "com.iscolt.serialcom"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.serialcom"
+        applicationId = "com.iscolt.serialcom"
         minSdk = 31
         targetSdk = 37
         versionCode = 1

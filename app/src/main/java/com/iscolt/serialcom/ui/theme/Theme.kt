@@ -1,4 +1,4 @@
-package com.example.serialcom.ui.theme
+package com.iscolt.serialcom.ui.theme
 
 import android.app.Activity
 import android.os.Build
