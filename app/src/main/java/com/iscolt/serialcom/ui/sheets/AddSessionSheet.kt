@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -161,7 +162,8 @@ fun ConnectionFormSheet(
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = 1,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
         ) { page ->
             if (page == 0) {
                 Text(
@@ -192,14 +194,8 @@ fun ConnectionFormSheet(
                         onSelected = onTargetPathChange
                     )
                 }
-                SerialChoiceRow(
-                    label = stringResource(R.string.field_baud_rate),
-                    options = listOf(
-                        stringResource(R.string.baud_rate_9600),
-                        stringResource(R.string.baud_rate_115200),
-                        stringResource(R.string.baud_rate_921600)
-                    ),
-                    selected = baudRate,
+                BaudRatePicker(
+                    selectedRate = baudRate,
                     onSelected = onBaudRateChange
                 )
                 SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
