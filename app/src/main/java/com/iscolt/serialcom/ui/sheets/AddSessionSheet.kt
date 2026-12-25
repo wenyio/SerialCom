@@ -166,39 +166,44 @@ fun ConnectionFormSheet(
             verticalAlignment = Alignment.Top
         ) { page ->
             if (page == 0) {
-                Text(
-                    stringResource(R.string.field_connection_type),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = kind == SessionKind.Serial,
-                        onClick = { onKindChange(SessionKind.Serial) },
-                        label = { Text(stringResource(R.string.session_type_serial)) }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.field_connection_type),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    FilterChip(
-                        selected = kind == SessionKind.Forward,
-                        onClick = { onKindChange(SessionKind.Forward) },
-                        label = { Text(stringResource(R.string.session_type_forward)) }
-                    )
-                }
-                DevicePathPicker(
-                    label = stringResource(R.string.field_device_path),
-                    selectedPath = devicePath,
-                    onSelected = onDevicePathChange
-                )
-                if (kind == SessionKind.Forward) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = kind == SessionKind.Serial,
+                            onClick = { onKindChange(SessionKind.Serial) },
+                            label = { Text(stringResource(R.string.session_type_serial)) }
+                        )
+                        FilterChip(
+                            selected = kind == SessionKind.Forward,
+                            onClick = { onKindChange(SessionKind.Forward) },
+                            label = { Text(stringResource(R.string.session_type_forward)) }
+                        )
+                    }
                     DevicePathPicker(
-                        label = stringResource(R.string.field_target_device_path),
-                        selectedPath = targetPath,
-                        onSelected = onTargetPathChange
+                        label = stringResource(R.string.field_device_path),
+                        selectedPath = devicePath,
+                        onSelected = onDevicePathChange
                     )
+                    if (kind == SessionKind.Forward) {
+                        DevicePathPicker(
+                            label = stringResource(R.string.field_target_device_path),
+                            selectedPath = targetPath,
+                            onSelected = onTargetPathChange
+                        )
+                    }
+                    BaudRatePicker(
+                        selectedRate = baudRate,
+                        onSelected = onBaudRateChange
+                    )
+                    SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
                 }
-                BaudRatePicker(
-                    selectedRate = baudRate,
-                    onSelected = onBaudRateChange
-                )
-                SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
             } else {
                 SerialAdvancedFields(
                     dataBits = dataBits,
