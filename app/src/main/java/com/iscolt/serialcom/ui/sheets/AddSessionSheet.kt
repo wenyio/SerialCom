@@ -1,12 +1,13 @@
 package com.iscolt.serialcom.ui.sheets
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -17,18 +18,18 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.SessionKind
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
+import kotlinx.coroutines.launch
 
 data class NewSessionDraft(
     val kind: SessionKind,
@@ -130,29 +131,14 @@ fun ConnectionFormSheet(
     onDismiss: () -> Unit,
     onPrimaryAction: () -> Unit
 ) {
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val scope = rememberCoroutineScope()
+    val selectedTabIndex = pagerState.currentPage
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clearFocusAndHideKeyboardOnTap()
-            .pointerInput(selectedTabIndex) {
-                var horizontalDrag = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { horizontalDrag = 0f },
-                    onHorizontalDrag = { change, dragAmount ->
-                        horizontalDrag += dragAmount
-                    },
-                    onDragEnd = {
-                        if (horizontalDrag <= -80.dp.toPx() && selectedTabIndex == 0) {
-                            selectedTabIndex = 1
-                        } else if (horizontalDrag >= 80.dp.toPx() && selectedTabIndex == 1) {
-                            selectedTabIndex = 0
-                        }
-                    },
-                    onDragCancel = { horizontalDrag = 0f }
-                )
-            }
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -162,70 +148,81 @@ fun ConnectionFormSheet(
         TabRow(selectedTabIndex = selectedTabIndex) {
             Tab(
                 selected = selectedTabIndex == 0,
-                onClick = { selectedTabIndex = 0 },
+                onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                 text = { Text(stringResource(R.string.settings_tab_basic)) }
             )
             Tab(
                 selected = selectedTabIndex == 1,
-                onClick = { selectedTabIndex = 1 },
+                onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                 text = { Text(stringResource(R.string.settings_tab_advanced)) }
             )
         }
-        if (selectedTabIndex == 0) {
-            Text(stringResource(R.string.field_connection_type), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = kind == SessionKind.Serial,
-                    onClick = { onKindChange(SessionKind.Serial) },
-                    label = { Text(stringResource(R.string.session_type_serial)) }
+
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxWidth()
+        ) { page ->
+            if (page == 0) {
+                Text(
+                    stringResource(R.string.field_connection_type),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FilterChip(
-                    selected = kind == SessionKind.Forward,
-                    onClick = { onKindChange(SessionKind.Forward) },
-                    label = { Text(stringResource(R.string.session_type_forward)) }
-                )
-            }
-            DevicePathPicker(
-                label = stringResource(R.string.field_device_path),
-                selectedPath = devicePath,
-                onSelected = onDevicePathChange
-            )
-            if (kind == SessionKind.Forward) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = kind == SessionKind.Serial,
+                        onClick = { onKindChange(SessionKind.Serial) },
+                        label = { Text(stringResource(R.string.session_type_serial)) }
+                    )
+                    FilterChip(
+                        selected = kind == SessionKind.Forward,
+                        onClick = { onKindChange(SessionKind.Forward) },
+                        label = { Text(stringResource(R.string.session_type_forward)) }
+                    )
+                }
                 DevicePathPicker(
-                    label = stringResource(R.string.field_target_device_path),
-                    selectedPath = targetPath,
-                    onSelected = onTargetPathChange
+                    label = stringResource(R.string.field_device_path),
+                    selectedPath = devicePath,
+                    onSelected = onDevicePathChange
+                )
+                if (kind == SessionKind.Forward) {
+                    DevicePathPicker(
+                        label = stringResource(R.string.field_target_device_path),
+                        selectedPath = targetPath,
+                        onSelected = onTargetPathChange
+                    )
+                }
+                SerialChoiceRow(
+                    label = stringResource(R.string.field_baud_rate),
+                    options = listOf(
+                        stringResource(R.string.baud_rate_9600),
+                        stringResource(R.string.baud_rate_115200),
+                        stringResource(R.string.baud_rate_921600)
+                    ),
+                    selected = baudRate,
+                    onSelected = onBaudRateChange
+                )
+                SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
+            } else {
+                SerialAdvancedFields(
+                    dataBits = dataBits,
+                    parity = parity,
+                    stopBits = stopBits,
+                    flowControl = flowControl,
+                    lineEnding = lineEnding,
+                    autoReconnect = autoReconnect,
+                    openAfterCreate = openAfterCreate,
+                    onDataBitsChange = onDataBitsChange,
+                    onParityChange = onParityChange,
+                    onStopBitsChange = onStopBitsChange,
+                    onFlowControlChange = onFlowControlChange,
+                    onLineEndingChange = onLineEndingChange,
+                    onAutoReconnectChange = onAutoReconnectChange,
+                    onOpenAfterCreateChange = onOpenAfterCreateChange
                 )
             }
-            SerialChoiceRow(
-                label = stringResource(R.string.field_baud_rate),
-                options = listOf(
-                    stringResource(R.string.baud_rate_9600),
-                    stringResource(R.string.baud_rate_115200),
-                    stringResource(R.string.baud_rate_921600)
-                ),
-                selected = baudRate,
-                onSelected = onBaudRateChange
-            )
-            SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
-        } else {
-            SerialAdvancedFields(
-                dataBits = dataBits,
-                parity = parity,
-                stopBits = stopBits,
-                flowControl = flowControl,
-                lineEnding = lineEnding,
-                autoReconnect = autoReconnect,
-                openAfterCreate = openAfterCreate,
-                onDataBitsChange = onDataBitsChange,
-                onParityChange = onParityChange,
-                onStopBitsChange = onStopBitsChange,
-                onFlowControlChange = onFlowControlChange,
-                onLineEndingChange = onLineEndingChange,
-                onAutoReconnectChange = onAutoReconnectChange,
-                onOpenAfterCreateChange = onOpenAfterCreateChange
-            )
         }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -236,6 +233,7 @@ fun ConnectionFormSheet(
             }
         }
     }
+
 }
 
 @Preview(showBackground = true)
