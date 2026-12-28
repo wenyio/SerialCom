@@ -199,23 +199,29 @@ private fun CommonBaudRatesSheet(
                 }
             }
         }
-        OutlinedTextField(
-            value = draftRate,
-            onValueChange = { draftRate = it.filter(Char::isDigit) },
-            label = { Text(stringResource(R.string.add_baud_rate)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        TextButton(
-            onClick = {
-                if (canAdd) {
-                    onRatesChange(rates + normalizedDraftRate!!)
-                    draftRate = ""
-                }
-            },
-            enabled = canAdd
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.action_add))
+            OutlinedTextField(
+                value = draftRate,
+                onValueChange = { draftRate = it.filter(Char::isDigit) },
+                label = { Text(stringResource(R.string.add_baud_rate)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = {
+                    if (canAdd) {
+                        onRatesChange(rates + normalizedDraftRate!!)
+                        draftRate = ""
+                    }
+                },
+                enabled = canAdd
+            ) {
+                Text(stringResource(R.string.action_add))
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
