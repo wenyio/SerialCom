@@ -117,6 +117,7 @@ fun SerialComApp() {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
             .clearFocusAndHideKeyboardOnTap()
     ) {
         val drawerWidth = minOf(maxWidth * 0.82f, 400.dp)
@@ -270,6 +271,24 @@ fun SerialComApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .offset(x = mainOffset)
+                    .pointerInput(drawerWidthPx) {
+                        detectHorizontalDragGestures(
+                            onHorizontalDrag = { _, dragAmount ->
+                                drawerOffsetPx = (drawerOffsetPx + dragAmount)
+                                    .coerceIn(0f, drawerWidthPx)
+                            },
+                            onDragEnd = {
+                                animateDrawerTo(
+                                    if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
+                                )
+                            },
+                            onDragCancel = {
+                                animateDrawerTo(
+                                    if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
+                                )
+                            }
+                        )
+                    }
                     .clickable {
                         dismissInput()
                         animateDrawerTo(0f)
@@ -278,7 +297,7 @@ fun SerialComApp() {
             )
         }
 
-        Column(
+        Box(
             modifier = Modifier
                 .width(drawerWidth)
                 .fillMaxHeight()
@@ -287,44 +306,64 @@ fun SerialComApp() {
                     color = MaterialTheme.colorScheme.surface,
                     shape = RectangleShape
                 )
-                .zIndex(2f)
-        ) {
-            Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(stringResource(R.string.drawer_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            HorizontalDivider()
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                itemsIndexed(previewSessions) { index, session ->
-                    AppDrawerSessionItem(
-                        session = session,
-                        selected = screen == AppScreen.Sessions && selectedSessionIndex == index,
-                        onClick = {
-                            selectedSessionIndex = index
-                            screen = AppScreen.Sessions
-                            animateDrawerTo(0f)
+                .pointerInput(drawerWidthPx) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, dragAmount ->
+                            drawerOffsetPx = (drawerOffsetPx + dragAmount)
+                                .coerceIn(0f, drawerWidthPx)
+                        },
+                        onDragEnd = {
+                            animateDrawerTo(
+                                if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
+                            )
+                        },
+                        onDragCancel = {
+                            animateDrawerTo(
+                                if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
+                            )
                         }
                     )
                 }
-            }
-            HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
-            AppDrawerItem(
-                label = stringResource(R.string.nav_settings),
-                selected = screen == AppScreen.Settings,
-                icon = painterResource(R.drawable.ic_settings),
-                iconContentDescription = stringResource(R.string.settings_icon_description),
-                onClick = {
-                    screen = AppScreen.Settings
-                    animateDrawerTo(0f)
+                .zIndex(2f)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(stringResource(R.string.drawer_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            )
-            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                HorizontalDivider()
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    itemsIndexed(previewSessions) { index, session ->
+                        AppDrawerSessionItem(
+                            session = session,
+                            selected = screen == AppScreen.Sessions && selectedSessionIndex == index,
+                            onClick = {
+                                selectedSessionIndex = index
+                                screen = AppScreen.Sessions
+                                animateDrawerTo(0f)
+                            }
+                        )
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
+                AppDrawerItem(
+                    label = stringResource(R.string.nav_settings),
+                    selected = screen == AppScreen.Settings,
+                    icon = painterResource(R.drawable.ic_settings),
+                    iconContentDescription = stringResource(R.string.settings_icon_description),
+                    onClick = {
+                        screen = AppScreen.Settings
+                        animateDrawerTo(0f)
+                    }
+                )
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
         }
     }
 
