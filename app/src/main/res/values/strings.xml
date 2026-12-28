@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">SerialCom</string>
     <string name="drawer_description">串口调试工具</string>
+    <string name="app_version">版本 %1$s</string>
     <string name="nav_sessions">连接</string>
     <string name="nav_devices">设备</string>
     <string name="nav_settings">设置</string>

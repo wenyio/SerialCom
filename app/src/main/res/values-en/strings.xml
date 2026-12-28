@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">SerialCom</string>
     <string name="drawer_description">Serial debugging tool</string>
+    <string name="app_version">Version %1$s</string>
     <string name="nav_sessions">Connections</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_settings">Settings</string>

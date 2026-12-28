@@ -102,6 +102,9 @@ private data class SessionEntry(
 @Preview
 fun SerialComApp() {
     val context = LocalContext.current
+    val appVersion = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
     val appSettingsStore = remember(context) { AppSettingsStore(context) }
     val settingsStore = remember(context) { SessionSettingsStore(context) }
     val lineEndingLf = stringResource(R.string.line_ending_lf)
@@ -545,6 +548,12 @@ fun SerialComApp() {
                 Text(
                     stringResource(R.string.drawer_description),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.app_version, appVersion),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
             HorizontalDivider()
