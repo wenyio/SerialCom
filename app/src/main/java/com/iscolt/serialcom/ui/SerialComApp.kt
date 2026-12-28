@@ -1,5 +1,6 @@
 package com.iscolt.serialcom.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -145,6 +146,14 @@ fun SerialComApp() {
             animateDrawerTo(
                 if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
             )
+        }
+
+        BackHandler(enabled = drawerProgress > 0f) {
+            dismissInput()
+            animateDrawerTo(0f)
+        }
+        BackHandler(enabled = screen == AppScreen.Settings && drawerProgress == 0f) {
+            screen = AppScreen.Sessions
         }
 
         Box(
