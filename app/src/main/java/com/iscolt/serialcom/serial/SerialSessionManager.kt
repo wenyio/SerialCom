@@ -1,5 +1,6 @@
 package com.iscolt.serialcom.serial
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,8 +33,10 @@ class SerialSessionManager(
         direction: ForwardDirection = ForwardDirection.BIDIRECTIONAL
     ) {
         if (jobs[index]?.isActive == true) {
+            Log.d(TAG, "open index=$index ignored=already_running")
             return
         }
+        Log.i(TAG, "open index=$index primary=${primary.devicePath} secondary=${secondary?.devicePath ?: "-"} direction=$direction")
         scope.launch {
             update(index) {
                 it.copy(
@@ -67,8 +70,10 @@ class SerialSessionManager(
                         lastErrorKind = SerialErrorKind.UNKNOWN
                     )
                 }
+                Log.i(TAG, "open index=$index result=success endpoints=${paths.joinToString(",")}")
                 jobs[index] = launchReadLoop(index, primary, secondary, direction)
             } catch (throwable: Throwable) {
+                Log.e(TAG, "open index=$index result=failure message=${throwable.message}", throwable)
                 update(index) {
                     it.copy(
                         state = SerialSessionState.ERROR,
@@ -81,10 +86,12 @@ class SerialSessionManager(
     }
 
     fun close(index: Int) {
+        Log.i(TAG, "close index=$index")
         scope.launch {
             jobs.remove(index)?.cancel()
             releaseResources(index)
             update(index) { it.copy(state = SerialSessionState.STOPPED) }
+            Log.i(TAG, "close index=$index result=success")
         }
     }
 
@@ -102,11 +109,14 @@ class SerialSessionManager(
         val data = try {
             encodeSendPayload(input, mode, lineEnding)
         } catch (_: IllegalArgumentException) {
+            Log.e(TAG, "send index=$index result=failure message=invalid_payload")
             return
         }
+        Log.d(TAG, "send index=$index mode=$mode bytes=${data.size}")
         scope.launch {
             val handle = handles[index]?.firstOrNull()
             if (handle == null) {
+                Log.e(TAG, "send index=$index result=failure message=serial_not_open")
                 update(index) { it.copy(state = SerialSessionState.ERROR, lastError = "Serial port is not open") }
                 return@launch
             }
@@ -121,7 +131,9 @@ class SerialSessionManager(
                         messages = appendMessage(it.messages, data.copyOf(written), isTx = true)
                     )
                 }
+                Log.d(TAG, "send index=$index result=success bytes=$written")
             } catch (throwable: Throwable) {
+                Log.e(TAG, "send index=$index result=failure message=${throwable.message}", throwable)
                 update(index) {
                     it.copy(
                         state = SerialSessionState.ERROR,
@@ -176,6 +188,7 @@ class SerialSessionManager(
                         val count = backend.read(sessionHandles[0], buffer)
                         if (count > 0) {
                             val data = buffer.copyOf(count)
+                            Log.d(TAG, "receive index=$index path=${sessionHandles[0].path} bytes=$count")
                             update(index) {
                                 it.copy(
                                     rxBytes = it.rxBytes + count,
@@ -204,6 +217,7 @@ class SerialSessionManager(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Throwable) {
+                Log.e(TAG, "receive index=$index result=disconnected message=${error.message}", error)
                 releaseResources(index)
                 update(index) {
                     it.copy(
@@ -227,6 +241,8 @@ class SerialSessionManager(
             if (count > 0) {
                 val data = buffer.copyOf(count)
                 val written = backend.write(target, data)
+                Log.d(TAG, "receive index=$index path=${source.path} bytes=$count forward=true")
+                Log.d(TAG, "send index=$index path=${target.path} bytes=$written forward=true")
                 update(index) {
                     it.copy(
                         rxBytes = it.rxBytes + count,
@@ -265,6 +281,7 @@ class SerialSessionManager(
     }
 
     companion object {
+        private const val TAG = "SerialCom.Serial"
         val shared: SerialSessionManager by lazy(::SerialSessionManager)
     }
 }
