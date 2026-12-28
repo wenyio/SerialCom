@@ -73,14 +73,6 @@ fun TerminalScreen(
     val bytesUnitBytes = stringResource(R.string.bytes_format_bytes)
     val bytesUnitKilobytes = stringResource(R.string.bytes_format_kilobytes)
     val bytesUnitMegabytes = stringResource(R.string.bytes_format_megabytes)
-    val stateLabel = when (runtime.state) {
-        com.iscolt.serialcom.serial.SerialSessionState.RUNNING -> stringResource(R.string.serial_state_running)
-        com.iscolt.serialcom.serial.SerialSessionState.OPENING -> stringResource(R.string.serial_state_opening)
-        com.iscolt.serialcom.serial.SerialSessionState.ERROR -> stringResource(R.string.serial_state_error)
-        com.iscolt.serialcom.serial.SerialSessionState.DISCONNECTED -> stringResource(R.string.serial_state_disconnected)
-        com.iscolt.serialcom.serial.SerialSessionState.STOPPED -> stringResource(R.string.serial_state_stopped)
-    }
-
     fun sendInput(clearFocus: Boolean = false) {
         if (input.isNotBlank()) {
             onSend(input)
@@ -104,14 +96,8 @@ fun TerminalScreen(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
-            Text(
-                text = stateLabel,
-                color = if (runtime.isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.weight(1f)
-            )
             FilterChip(
                 selected = displayMode == SerialDisplayMode.TEXT,
                 onClick = { displayMode = SerialDisplayMode.TEXT },
@@ -135,13 +121,6 @@ fun TerminalScreen(
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(stringResource(R.string.rx_tx_format, formatBytes(runtime.rxBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes), formatBytes(runtime.txBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes)))
         }
 
         Box(
@@ -243,6 +222,17 @@ fun TerminalScreen(
                 )
             }
         }
+
+        Text(
+            text = stringResource(
+                R.string.rx_tx_format,
+                formatBytes(runtime.rxBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes),
+                formatBytes(runtime.txBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes)
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
