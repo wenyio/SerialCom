@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -71,10 +69,10 @@ import com.iscolt.serialcom.model.AppScreen
 import com.iscolt.serialcom.model.SheetType
 import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.model.SessionKind
-import com.iscolt.serialcom.serial.SerialSessionState
 import com.iscolt.serialcom.serial.SerialSessionManager
 import com.iscolt.serialcom.service.SerialService
 import com.iscolt.serialcom.ui.components.AppDrawerItem
+import com.iscolt.serialcom.ui.components.SerialStatusDot
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
 import com.iscolt.serialcom.ui.focus.dismissFocusAndKeyboard
 import com.iscolt.serialcom.ui.components.AppDrawerSessionItem
@@ -284,19 +282,7 @@ fun SerialComApp() {
                         title = {
                             if (screen == AppScreen.Sessions && selectedSession != null) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Spacer(
-                                        modifier = Modifier
-                                            .size(9.dp)
-                                            .background(
-                                                when (selectedRuntime.state) {
-                                                    SerialSessionState.RUNNING -> Color(0xFF2E7D32)
-                                                    SerialSessionState.ERROR,
-                                                    SerialSessionState.DISCONNECTED -> MaterialTheme.colorScheme.error
-                                                    else -> MaterialTheme.colorScheme.outline
-                                                },
-                                                CircleShape
-                                            )
-                                    )
+                                    SerialStatusDot(selectedRuntime.state)
                                     Spacer(modifier = Modifier.width(10.dp))
                                     SessionName(
                                         session = selectedSession,
@@ -483,7 +469,8 @@ fun SerialComApp() {
                     AppDrawerSessionItem(
                         session = session,
                         selected = screen == AppScreen.Sessions && selectedSessionIndex == index,
-                        connected = runtimeStates[index]?.isRunning == true,
+                        state = runtimeStates[index]?.state
+                            ?: com.iscolt.serialcom.serial.SerialSessionState.STOPPED,
                         onClick = {
                             selectedSessionIndex = index
                             screen = AppScreen.Sessions

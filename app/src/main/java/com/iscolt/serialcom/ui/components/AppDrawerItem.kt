@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.model.previewSessions
+import com.iscolt.serialcom.serial.SerialSessionState
 
 @Composable
 fun AppDrawerItem(
@@ -67,7 +67,11 @@ fun AppDrawerItem(
 fun AppDrawerSessionItem(
     session: SessionItem,
     selected: Boolean,
-    connected: Boolean = session.connected,
+    state: SerialSessionState = if (session.connected) {
+        SerialSessionState.RUNNING
+    } else {
+        SerialSessionState.STOPPED
+    },
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
@@ -89,7 +93,7 @@ fun AppDrawerSessionItem(
     ) {
         SessionHeader(
             session = session,
-            connected = connected,
+            state = state,
             fontWeight = FontWeight.Medium
         )
     }
@@ -100,7 +104,11 @@ fun AppDrawerSessionItem(
 @Composable
 fun SessionHeader(
     session: SessionItem,
-    connected: Boolean = session.connected,
+    state: SerialSessionState = if (session.connected) {
+        SerialSessionState.RUNNING
+    } else {
+        SerialSessionState.STOPPED
+    },
     fontWeight: FontWeight? = null,
     modifier: Modifier = Modifier
 ) {
@@ -108,15 +116,7 @@ fun SessionHeader(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.foundation.layout.Spacer(
-            modifier = Modifier
-                .padding(end = 14.dp)
-                .size(9.dp)
-                .background(
-                    if (connected) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline,
-                    CircleShape
-                )
-        )
+        SerialStatusDot(state = state, modifier = Modifier.padding(end = 14.dp))
         SessionName(session = session, fontWeight = fontWeight)
     }
 }
