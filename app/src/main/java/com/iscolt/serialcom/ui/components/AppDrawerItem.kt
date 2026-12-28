@@ -67,6 +67,7 @@ fun AppDrawerItem(
 fun AppDrawerSessionItem(
     session: SessionItem,
     selected: Boolean,
+    connected: Boolean = session.connected,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
@@ -88,6 +89,7 @@ fun AppDrawerSessionItem(
     ) {
         SessionHeader(
             session = session,
+            connected = connected,
             fontWeight = FontWeight.Medium
         )
     }
@@ -98,6 +100,7 @@ fun AppDrawerSessionItem(
 @Composable
 fun SessionHeader(
     session: SessionItem,
+    connected: Boolean = session.connected,
     fontWeight: FontWeight? = null,
     modifier: Modifier = Modifier
 ) {
@@ -110,7 +113,7 @@ fun SessionHeader(
                 .padding(end = 14.dp)
                 .size(9.dp)
                 .background(
-                    if (session.connected) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline,
+                    if (connected) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline,
                     CircleShape
                 )
         )
@@ -130,7 +133,7 @@ fun SessionName(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            stringResource(session.subtitleResId),
+            session.displaySubtitle ?: stringResource(session.subtitleResId),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = fontWeight
         )

@@ -52,6 +52,8 @@
     <string name="field_flow_control">流控</string>
     <string name="flow_control_none">无</string>
     <string name="flow_control_hardware">硬件流控</string>
+    <string name="flow_control_software">软件流控</string>
+    <string name="invalid_baud_rate">波特率无效</string>
     <string name="settings_section_forward">转发参数</string>
     <string name="forward_settings_hint">配置另一端串口后启用双向转发</string>
     <string name="action_save">保存</string>
@@ -125,4 +127,24 @@
     <string name="action_confirm">确定</string>
     <string name="device_select">选择设备</string>
     <string name="connection_forward_icon">⇄</string>
+    <string name="serial_state_running">运行中</string>
+    <string name="serial_state_opening">打开中</string>
+    <string name="serial_state_error">错误</string>
+    <string name="serial_state_disconnected">已断开</string>
+    <string name="serial_state_stopped">未打开</string>
+    <string name="serial_error_format">串口错误：%1$s</string>
+    <string name="display_mode_text">文本</string>
+    <string name="display_mode_hex">HEX</string>
+    <string name="action_clear_log">清空</string>
+    <string name="action_close">关闭串口</string>
+    <string name="open_serial_icon_description">打开串口</string>
+    <string name="close_serial_icon_description">关闭串口</string>
+    <string name="service_channel_name">串口会话</string>
+    <string name="service_notification_text">串口会话在后台运行</string>
+    <string name="preview_terminal_message">等待串口数据</string>
+    <string name="forward_path_format">%1$s  ⇄  %2$s</string>
+    <string name="serial_config_format">%1$s · %2$s%3$s%4$s</string>
+    <string name="bytes_format_bytes">%1$d B</string>
+    <string name="bytes_format_kilobytes">%1$.2f KB</string>
+    <string name="bytes_format_megabytes">%1$.2f MB</string>
 </resources>

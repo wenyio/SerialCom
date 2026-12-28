@@ -103,6 +103,8 @@
     <string name="stop_bits_2">2</string>
     <string name="flow_control_none">None</string>
     <string name="flow_control_hardware">Hardware RTS/CTS</string>
+    <string name="flow_control_software">Software XON/XOFF</string>
+    <string name="invalid_baud_rate">Invalid baud rate</string>
     <string name="action_save">Save</string>
     <string name="session_name_hint">For example: MCU debug</string>
     <string name="field_target_device_path">Target device path</string>
@@ -125,4 +127,24 @@
     <string name="action_confirm">Confirm</string>
     <string name="device_select">Select device</string>
     <string name="connection_forward_icon">⇄</string>
+    <string name="serial_state_running">Running</string>
+    <string name="serial_state_opening">Opening</string>
+    <string name="serial_state_error">Error</string>
+    <string name="serial_state_disconnected">Disconnected</string>
+    <string name="serial_state_stopped">Not open</string>
+    <string name="serial_error_format">Serial error: %1$s</string>
+    <string name="display_mode_text">Text</string>
+    <string name="display_mode_hex">HEX</string>
+    <string name="action_clear_log">Clear</string>
+    <string name="action_close">Close serial port</string>
+    <string name="open_serial_icon_description">Open serial port</string>
+    <string name="close_serial_icon_description">Close serial port</string>
+    <string name="service_channel_name">Serial sessions</string>
+    <string name="service_notification_text">Serial sessions are running in the background</string>
+    <string name="preview_terminal_message">Waiting for serial data</string>
+    <string name="forward_path_format">%1$s  ⇄  %2$s</string>
+    <string name="serial_config_format">%1$s · %2$s%3$s%4$s</string>
+    <string name="bytes_format_bytes">%1$d B</string>
+    <string name="bytes_format_kilobytes">%1$.2f KB</string>
+    <string name="bytes_format_megabytes">%1$.2f MB</string>
 </resources>

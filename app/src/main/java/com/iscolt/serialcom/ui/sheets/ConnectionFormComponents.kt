@@ -404,7 +404,8 @@ fun SerialAdvancedFields(
                 label = stringResource(R.string.field_flow_control),
                 options = listOf(
                     stringResource(R.string.flow_control_none),
-                    stringResource(R.string.flow_control_hardware)
+                    stringResource(R.string.flow_control_hardware),
+                    stringResource(R.string.flow_control_software)
                 ),
                 selected = flowControl,
                 onSelected = onFlowControlChange

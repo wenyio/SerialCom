@@ -21,14 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,49 +40,50 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.SessionItem
+import com.iscolt.serialcom.serial.SerialDisplayMode
+import com.iscolt.serialcom.serial.SerialRuntimeState
+import com.iscolt.serialcom.serial.TerminalMessage
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
-import java.time.LocalDateTime
-import java.time.LocalTime
+import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-
-data class TerminalMessage(
-    val text: String,
-    val timestamp: String?,
-    val isTx: Boolean
-)
 
 @Composable
 fun TerminalScreen(
     session: SessionItem,
     expanded: Boolean,
     showTimestamp: Boolean,
-    showFullTimestamp: Boolean
+    showFullTimestamp: Boolean,
+    runtime: SerialRuntimeState = SerialRuntimeState(),
+    onSend: (String) -> Unit = {},
+    onClearLog: () -> Unit = {}
 ) {
-    var input by remember { mutableStateOf("") }
-    var inputFocused by remember { mutableStateOf(false) }
-    val messages = remember { mutableStateListOf<TerminalMessage>() }
-    val txLabel = stringResource(R.string.tx_prefix).trim()
+    var input by rememberSaveable { mutableStateOf("") }
+    var inputFocused by rememberSaveable { mutableStateOf(false) }
+    var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val txLabel = stringResource(R.string.tx_prefix).trim()
+    val rxLabel = stringResource(R.string.rx_prefix)
+    val bytesUnitBytes = stringResource(R.string.bytes_format_bytes)
+    val bytesUnitKilobytes = stringResource(R.string.bytes_format_kilobytes)
+    val bytesUnitMegabytes = stringResource(R.string.bytes_format_megabytes)
+    val stateLabel = when (runtime.state) {
+        com.iscolt.serialcom.serial.SerialSessionState.RUNNING -> stringResource(R.string.serial_state_running)
+        com.iscolt.serialcom.serial.SerialSessionState.OPENING -> stringResource(R.string.serial_state_opening)
+        com.iscolt.serialcom.serial.SerialSessionState.ERROR -> stringResource(R.string.serial_state_error)
+        com.iscolt.serialcom.serial.SerialSessionState.DISCONNECTED -> stringResource(R.string.serial_state_disconnected)
+        com.iscolt.serialcom.serial.SerialSessionState.STOPPED -> stringResource(R.string.serial_state_stopped)
+    }
 
     fun sendInput(clearFocus: Boolean = false) {
         if (input.isNotBlank()) {
-            messages += TerminalMessage(
-                text = input,
-                timestamp = if (showTimestamp) {
-                    if (showFullTimestamp) {
-                        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-                    } else {
-                        LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
-                    }
-                } else {
-                    null
-                },
-                isTx = true
-            )
+            onSend(input)
             input = ""
         }
         if (clearFocus) {
@@ -98,8 +99,51 @@ fun TerminalScreen(
             .padding(horizontal = if (expanded) 24.dp else 16.dp, vertical = 12.dp)
             .imePadding()
             .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stateLabel,
+                color = if (runtime.isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f)
+            )
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.TEXT,
+                onClick = { displayMode = SerialDisplayMode.TEXT },
+                label = { Text(stringResource(R.string.display_mode_text)) }
+            )
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.HEX,
+                onClick = { displayMode = SerialDisplayMode.HEX },
+                label = { Text(stringResource(R.string.display_mode_hex)) }
+            )
+            Text(
+                text = stringResource(R.string.action_clear_log),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onClearLog)
+            )
+        }
+
+        runtime.lastError?.let { error ->
+            Text(
+                text = stringResource(R.string.serial_error_format, error),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(stringResource(R.string.rx_tx_format, formatBytes(runtime.rxBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes), formatBytes(runtime.txBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes)))
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -109,34 +153,32 @@ fun TerminalScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface), RoundedCornerShape(14.dp))
-                    .padding(16.dp),
+                    .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                messages.forEach { message ->
+                runtime.messages.forEach { message ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = if (message.isTx) txLabel else stringResource(R.string.rx_prefix),
-                            modifier = Modifier
-                                .width(20.dp)
-                                .alignByBaseline(),
+                            text = if (message.isTx) txLabel else rxLabel,
+                            modifier = Modifier.width(20.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge
                         )
-                        message.timestamp?.let { timestamp ->
+                        if (showTimestamp) {
                             Text(
-                                text = stringResource(R.string.terminal_timestamp_format, timestamp),
-                                modifier = Modifier.alignByBaseline(),
+                                text = stringResource(
+                                    R.string.terminal_timestamp_format,
+                                    formatTimestamp(message.timestampMillis, showFullTimestamp)
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                         Text(
-                            text = message.text,
-                            modifier = Modifier.alignByBaseline(),
+                            text = formatPayload(message, displayMode),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -153,11 +195,7 @@ fun TerminalScreen(
                 .background(MaterialTheme.colorScheme.surface)
                 .border(
                     width = if (inputFocused) 2.dp else 1.dp,
-                    color = if (inputFocused) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outline
-                    },
+                    color = if (inputFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     shape = inputShape
                 )
                 .padding(start = 16.dp, end = 6.dp),
@@ -186,7 +224,6 @@ fun TerminalScreen(
                     }
                 }
             )
-
             Box(
                 modifier = Modifier
                     .size(42.dp)
@@ -201,11 +238,7 @@ fun TerminalScreen(
                 Icon(
                     painter = painterResource(R.drawable.ic_send),
                     contentDescription = stringResource(R.string.send_icon_description),
-                    tint = if (input.isNotBlank()) {
-                        MaterialTheme.colorScheme.surface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    tint = if (input.isNotBlank()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -213,8 +246,42 @@ fun TerminalScreen(
     }
 }
 
+private fun formatPayload(message: TerminalMessage, mode: SerialDisplayMode): String {
+    return if (mode == SerialDisplayMode.HEX) {
+        message.data.joinToString(" ") { byte -> "%02X".format(byte.toInt() and 0xFF) }
+    } else {
+        String(message.data, StandardCharsets.UTF_8)
+    }
+}
 
+private fun formatTimestamp(timestampMillis: Long, full: Boolean): String {
+    val pattern = if (full) "yyyy-MM-dd HH:mm:ss" else "HH:mm:ss"
+    return DateTimeFormatter.ofPattern(pattern)
+        .withZone(ZoneId.systemDefault())
+        .format(Instant.ofEpochMilli(timestampMillis))
+}
 
+private fun formatBytes(
+    bytes: Long,
+    bytesTemplate: String,
+    kilobytesTemplate: String,
+    megabytesTemplate: String
+): String = when {
+    bytes >= 1024 * 1024 -> megabytesTemplate.format(bytes.toDouble() / (1024 * 1024))
+    bytes >= 1024 -> kilobytesTemplate.format(bytes.toDouble() / 1024)
+    else -> bytesTemplate.format(bytes)
+}
 
-
-
+@Preview(showBackground = true)
+@Composable
+private fun TerminalScreenPreview() {
+    TerminalScreen(
+        session = com.iscolt.serialcom.model.previewSessions.first(),
+        expanded = false,
+        showTimestamp = true,
+        showFullTimestamp = false,
+        runtime = SerialRuntimeState(
+            messages = listOf(TerminalMessage(stringResource(R.string.preview_terminal_message).toByteArray(), System.currentTimeMillis(), false))
+        )
+    )
+}

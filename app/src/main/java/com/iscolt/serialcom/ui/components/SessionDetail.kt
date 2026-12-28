@@ -37,13 +37,13 @@ fun SessionDetail(session: SessionItem, modifier: Modifier) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(session.subtitleResId), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(session.displaySubtitle ?: stringResource(session.subtitleResId), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 StatusPill(stringResource(session.statusResId), session.connected)
             }
             Spacer(modifier = Modifier.height(24.dp))
             if (session.kind == SessionKind.Serial) {
-                DetailLine(stringResource(R.string.detail_serial_parameters), stringResource(session.configResId))
+                DetailLine(stringResource(R.string.detail_serial_parameters), session.displayConfig ?: stringResource(session.configResId))
                 DetailLine(stringResource(R.string.detail_received_data), stringResource(session.rxResId))
                 DetailLine(stringResource(R.string.detail_sent_data), stringResource(session.txResId))
                 DetailLine(
@@ -59,7 +59,7 @@ fun SessionDetail(session: SessionItem, modifier: Modifier) {
                     )
                 )
             } else {
-                DetailLine(stringResource(R.string.detail_forward_mode), stringResource(session.configResId))
+                DetailLine(stringResource(R.string.detail_forward_mode), session.displayConfig ?: stringResource(session.configResId))
                 DetailLine(stringResource(R.string.detail_received_data), stringResource(session.rxResId))
                 DetailLine(stringResource(R.string.detail_sent_data), stringResource(session.txResId))
                 DetailLine(stringResource(R.string.detail_runtime_status), stringResource(session.statusResId))

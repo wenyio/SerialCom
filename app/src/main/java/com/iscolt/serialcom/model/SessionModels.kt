@@ -16,7 +16,9 @@ data class SessionItem(
     @StringRes val txResId: Int,
     val connected: Boolean,
     val kind: SessionKind,
-    @StringRes val targetNameResId: Int? = null
+    @StringRes val targetNameResId: Int? = null,
+    val displaySubtitle: String? = null,
+    val displayConfig: String? = null
 )
 
 val previewSessions = listOf(
@@ -24,30 +26,30 @@ val previewSessions = listOf(
         nameResId = R.string.session_virtual_serial_name,
         subtitleResId = R.string.path_tty_gs0,
         configResId = R.string.config_115200_8n1,
-        statusResId = R.string.status_connected,
+        statusResId = R.string.status_not_open,
         rxResId = R.string.sample_rx_124_mb,
         txResId = R.string.sample_rx_864_kb,
-        connected = true,
+        connected = false,
         kind = SessionKind.Serial
     ),
     SessionItem(
         nameResId = R.string.session_mcu_uart1_name,
         subtitleResId = R.string.path_tty_s1,
         configResId = R.string.config_115200_8n1,
-        statusResId = R.string.status_connected,
+        statusResId = R.string.status_not_open,
         rxResId = R.string.sample_rx_864_kb,
         txResId = R.string.sample_rx_124_mb,
-        connected = true,
+        connected = false,
         kind = SessionKind.Serial
     ),
     SessionItem(
         nameResId = R.string.session_computer_mcu_name,
         subtitleResId = R.string.path_tty_gs0_to_tty_s1,
         configResId = R.string.config_bidirectional_forward,
-        statusResId = R.string.status_running,
+        statusResId = R.string.status_not_open,
         rxResId = R.string.sample_rx_124_mb,
         txResId = R.string.sample_rx_864_kb,
-        connected = true,
+        connected = false,
         kind = SessionKind.Forward,
         targetNameResId = R.string.session_mcu_name
     ),

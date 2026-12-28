@@ -1,0 +1,188 @@
+package com.iscolt.serialcom.serial
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
+
+class SerialSessionManager(
+    private val backend: LinuxTtyBackend = LinuxTtyBackend()
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val handles = ConcurrentHashMap<Int, List<LinuxTtyBackend.Handle>>()
+    private val jobs = ConcurrentHashMap<Int, Job>()
+    private val pathOwners = ConcurrentHashMap<String, Int>()
+    private val _states = MutableStateFlow<Map<Int, SerialRuntimeState>>(emptyMap())
+    val states: StateFlow<Map<Int, SerialRuntimeState>> = _states.asStateFlow()
+
+    fun open(index: Int, primary: SerialConfig, secondary: SerialConfig? = null) {
+        if (jobs[index]?.isActive == true) {
+            return
+        }
+        scope.launch {
+            update(index) { it.copy(state = SerialSessionState.OPENING, lastError = null) }
+            try {
+                val paths = listOfNotNull(primary.devicePath, secondary?.devicePath)
+                val conflict = paths.firstOrNull { owner ->
+                    pathOwners[owner]?.let { it != index } == true
+                }
+                require(conflict == null) { "Serial port is already in use: $conflict" }
+                require(paths.distinct().size == paths.size) { "Forwarding endpoints must be different" }
+
+                val opened = mutableListOf<LinuxTtyBackend.Handle>()
+                try {
+                    opened += backend.open(primary)
+                    secondary?.let { opened += backend.open(it) }
+                } catch (throwable: Throwable) {
+                    opened.forEach(backend::close)
+                    throw throwable
+                }
+                handles[index] = opened
+                paths.forEach { pathOwners[it] = index }
+                update(index) { it.copy(state = SerialSessionState.RUNNING, lastError = null) }
+                jobs[index] = launchReadLoop(index, primary, secondary)
+            } catch (throwable: Throwable) {
+                update(index) {
+                    it.copy(
+                        state = SerialSessionState.ERROR,
+                        lastError = throwable.message ?: throwable.javaClass.simpleName
+                    )
+                }
+            }
+        }
+    }
+
+    fun close(index: Int) {
+        scope.launch {
+            jobs.remove(index)?.cancel()
+            handles.remove(index)?.forEach(backend::close)
+            pathOwners.entries.removeIf { it.value == index }
+            update(index) { it.copy(state = SerialSessionState.STOPPED) }
+        }
+    }
+
+    fun sendText(index: Int, text: String, lineEnding: String = "") {
+        if (text.isEmpty()) return
+        scope.launch {
+            val handle = handles[index]?.firstOrNull()
+            if (handle == null) {
+                update(index) { it.copy(state = SerialSessionState.ERROR, lastError = "Serial port is not open") }
+                return@launch
+            }
+            try {
+                val data = (text + lineEnding).toByteArray(StandardCharsets.UTF_8)
+                val written = backend.write(handle, data)
+                if (written != data.size) {
+                    error("Only $written of ${data.size} bytes were sent")
+                }
+                update(index) {
+                    it.copy(
+                        txBytes = it.txBytes + written,
+                        messages = appendMessage(it.messages, data.copyOf(written), isTx = true)
+                    )
+                }
+            } catch (throwable: Throwable) {
+                update(index) { it.copy(state = SerialSessionState.ERROR, lastError = throwable.message) }
+            }
+        }
+    }
+
+    fun clearLog(index: Int) {
+        update(index) { it.copy(messages = emptyList()) }
+    }
+
+    fun reportError(index: Int, error: Throwable) {
+        update(index) {
+            it.copy(
+                state = SerialSessionState.ERROR,
+                lastError = error.message ?: error.javaClass.simpleName
+            )
+        }
+    }
+
+    fun state(index: Int): SerialRuntimeState = states.value[index] ?: SerialRuntimeState()
+
+    fun closeAll() {
+        states.value.keys.forEach(::close)
+    }
+
+    private fun launchReadLoop(index: Int, primary: SerialConfig, secondary: SerialConfig?): Job {
+        return scope.launch {
+            val sessionHandles = handles[index] ?: return@launch
+            val buffer = ByteArray(4096)
+            if (secondary == null) {
+                while (isActive && jobs[index] != null) {
+                    val count = backend.read(sessionHandles[0], buffer)
+                    if (count > 0) {
+                        val data = buffer.copyOf(count)
+                        update(index) {
+                            it.copy(
+                                rxBytes = it.rxBytes + count,
+                                messages = appendMessage(it.messages, data, isTx = false)
+                            )
+                        }
+                    } else {
+                        delay(20)
+                    }
+                }
+            } else {
+                val forwardJobs = listOf(
+                    launch { forwardLoop(index, sessionHandles[0], sessionHandles[1], buffer) },
+                    launch { forwardLoop(index, sessionHandles[1], sessionHandles[0], ByteArray(4096)) }
+                )
+                forwardJobs.forEach { it.join() }
+            }
+        }
+    }
+
+    private suspend fun forwardLoop(
+        index: Int,
+        source: LinuxTtyBackend.Handle,
+        target: LinuxTtyBackend.Handle,
+        buffer: ByteArray
+    ) {
+        while (currentCoroutineContext().isActive && jobs[index] != null) {
+            val count = backend.read(source, buffer)
+            if (count > 0) {
+                val data = buffer.copyOf(count)
+                val written = backend.write(target, data)
+                update(index) {
+                    it.copy(
+                        rxBytes = it.rxBytes + count,
+                        txBytes = it.txBytes + written,
+                        messages = appendMessage(it.messages, data, isTx = false)
+                    )
+                }
+            } else {
+                delay(20)
+            }
+        }
+    }
+
+    private fun update(index: Int, transform: (SerialRuntimeState) -> SerialRuntimeState) {
+        val current = _states.value[index] ?: SerialRuntimeState()
+        _states.value = _states.value + (index to transform(current))
+    }
+
+    private fun appendMessage(
+        messages: List<TerminalMessage>,
+        data: ByteArray,
+        isTx: Boolean
+    ): List<TerminalMessage> {
+        val next = messages + TerminalMessage(data, System.currentTimeMillis(), isTx)
+        return if (next.size > 500) next.takeLast(500) else next
+    }
+
+    companion object {
+        val shared: SerialSessionManager by lazy(::SerialSessionManager)
+    }
+}

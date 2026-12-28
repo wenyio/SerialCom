@@ -20,7 +20,8 @@ data class SessionSerialSettings(
     val stopBits: String,
     val flowControl: String,
     val targetPath: String = "",
-    val targetBaudRate: String = baudRate
+    val targetBaudRate: String = baudRate,
+    val lineEnding: String = ""
 )
 
 @Composable
@@ -39,7 +40,9 @@ fun SessionSettingsSheet(
     var parity by remember(initialSettings) { mutableStateOf(initialSettings.parity) }
     var stopBits by remember(initialSettings) { mutableStateOf(initialSettings.stopBits) }
     var flowControl by remember(initialSettings) { mutableStateOf(initialSettings.flowControl) }
-    var lineEnding by remember(defaultLineEnding) { mutableStateOf(defaultLineEnding) }
+    var lineEnding by remember(initialSettings) {
+        mutableStateOf(initialSettings.lineEnding.ifBlank { defaultLineEnding })
+    }
     var autoReconnect by remember { mutableStateOf(true) }
     var openAfterCreate by remember { mutableStateOf(false) }
 
@@ -81,7 +84,8 @@ fun SessionSettingsSheet(
                     stopBits = stopBits,
                     flowControl = flowControl,
                     targetPath = targetPath,
-                    targetBaudRate = targetBaudRate
+                    targetBaudRate = targetBaudRate,
+                    lineEnding = lineEnding
                 )
             )
         }

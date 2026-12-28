@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,16 +58,21 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iscolt.serialcom.R
+import com.iscolt.serialcom.data.SessionSettingsStore
 import com.iscolt.serialcom.model.AppScreen
 import com.iscolt.serialcom.model.SheetType
+import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.model.SessionKind
 import com.iscolt.serialcom.model.previewSessions
+import com.iscolt.serialcom.serial.SerialSessionManager
+import com.iscolt.serialcom.service.SerialService
 import com.iscolt.serialcom.ui.components.AppDrawerItem
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
 import com.iscolt.serialcom.ui.focus.dismissFocusAndKeyboard
@@ -77,6 +83,8 @@ import com.iscolt.serialcom.ui.screens.TerminalScreen
 import com.iscolt.serialcom.ui.sheets.AddSessionSheet
 import com.iscolt.serialcom.ui.sheets.SessionSerialSettings
 import com.iscolt.serialcom.ui.sheets.SessionSettingsSheet
+import com.iscolt.serialcom.ui.sheets.toPrimaryConfig
+import com.iscolt.serialcom.ui.sheets.toSecondaryConfig
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,17 +93,26 @@ import kotlinx.coroutines.launch
 fun SerialComApp() {
     var screen by rememberSaveable { mutableStateOf(AppScreen.Sessions) }
     var selectedSessionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var sessions by remember { mutableStateOf(previewSessions) }
     var sheet by remember { mutableStateOf(SheetType.None) }
     var sessionSettings by remember { mutableStateOf<Map<Int, SessionSerialSettings>>(emptyMap()) }
     var showTimestamp by rememberSaveable { mutableStateOf(false) }
     var showFullTimestamp by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val settingsStore = remember(context) { SessionSettingsStore(context) }
+    val serialManager = remember { SerialSessionManager.shared }
+    val runtimeStates by serialManager.states.collectAsState()
+    val selectedRuntime = runtimeStates[selectedSessionIndex]
+        ?: com.iscolt.serialcom.serial.SerialRuntimeState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val view = LocalView.current
+    val lineEndingLf = stringResource(R.string.line_ending_lf)
+    val lineEndingCrlf = stringResource(R.string.line_ending_crlf)
     val drawerAnimation = remember { Animatable(0f) }
     var drawerOffsetPx by remember { mutableFloatStateOf(0f) }
-    val selectedSession = previewSessions[selectedSessionIndex]
+    val selectedSession = sessions[selectedSessionIndex.coerceIn(0, sessions.lastIndex)]
     val defaultBaudRate = stringResource(
         if (selectedSession.configResId == R.string.config_921600_8n1) {
             R.string.baud_rate_921600
@@ -103,7 +120,9 @@ fun SerialComApp() {
             R.string.baud_rate_115200
         }
     )
-    val selectedSettings = sessionSettings[selectedSessionIndex] ?: SessionSerialSettings(
+    val selectedSettings = sessionSettings[selectedSessionIndex]
+        ?: settingsStore.load(selectedSessionIndex)
+        ?: SessionSerialSettings(
         devicePath = stringResource(
             if (selectedSession.kind == SessionKind.Forward) {
                 R.string.path_tty_gs0
@@ -121,7 +140,8 @@ fun SerialComApp() {
         } else {
             ""
         },
-        targetBaudRate = defaultBaudRate
+        targetBaudRate = defaultBaudRate,
+        lineEnding = stringResource(R.string.line_ending_none)
     )
     fun dismissInput() {
         dismissFocusAndKeyboard(focusManager, keyboardController, view)
@@ -216,7 +236,7 @@ fun SerialComApp() {
                                         modifier = Modifier
                                             .size(9.dp)
                                             .background(
-                                                if (selectedSession.connected) Color(0xFF2E7D32)
+                                                if (selectedRuntime.isRunning) Color(0xFF2E7D32)
                                                 else MaterialTheme.colorScheme.outline,
                                                 CircleShape
                                             )
@@ -233,6 +253,33 @@ fun SerialComApp() {
                         },
                         actions = {
                             if (screen == AppScreen.Sessions) {
+                                IconButton(onClick = {
+                                    dismissInput()
+                                    if (selectedRuntime.isRunning) {
+                                        serialManager.close(selectedSessionIndex)
+                                    } else {
+                                        runCatching {
+                                            val primary = selectedSettings.toPrimaryConfig(context.resources)
+                                            val secondary = if (selectedSession.kind == SessionKind.Forward) {
+                                                selectedSettings.toSecondaryConfig(context.resources)
+                                            } else {
+                                                null
+                                            }
+                                            SerialService.start(context)
+                                            serialManager.open(selectedSessionIndex, primary, secondary)
+                                        }.onFailure { error ->
+                                            serialManager.reportError(selectedSessionIndex, error)
+                                        }
+                                    }
+                                }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_power),
+                                        contentDescription = stringResource(
+                                            if (selectedRuntime.isRunning) R.string.close_serial_icon_description
+                                            else R.string.open_serial_icon_description
+                                        )
+                                    )
+                                }
                                 IconButton(onClick = {
                                     dismissInput()
                                     sheet = SheetType.SessionSettings
@@ -267,7 +314,17 @@ fun SerialComApp() {
                             session = selectedSession,
                             expanded = expanded,
                             showTimestamp = showTimestamp,
-                            showFullTimestamp = showFullTimestamp
+                            showFullTimestamp = showFullTimestamp,
+                            runtime = selectedRuntime,
+                            onSend = { text ->
+                                val lineEnding = when (selectedSettings.lineEnding) {
+                                    lineEndingLf -> "\n"
+                                    lineEndingCrlf -> "\r\n"
+                                    else -> ""
+                                }
+                                serialManager.sendText(selectedSessionIndex, text, lineEnding)
+                            },
+                            onClearLog = { serialManager.clearLog(selectedSessionIndex) }
                         )
                         AppScreen.Settings -> SettingsScreen(
                             showTimestamp = showTimestamp,
@@ -350,10 +407,11 @@ fun SerialComApp() {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                itemsIndexed(previewSessions) { index, session ->
+                itemsIndexed(sessions) { index, session ->
                     AppDrawerSessionItem(
                         session = session,
                         selected = screen == AppScreen.Sessions && selectedSessionIndex == index,
+                        connected = runtimeStates[index]?.isRunning == true,
                         onClick = {
                             selectedSessionIndex = index
                             screen = AppScreen.Sessions
@@ -377,12 +435,79 @@ fun SerialComApp() {
         }
     }
 
+    val forwardPathTemplate = stringResource(R.string.forward_path_format)
+    val forwardConfigLabel = stringResource(R.string.config_bidirectional_forward)
+    val serialConfigTemplate = stringResource(R.string.serial_config_format)
+    val parityEvenLabel = stringResource(R.string.parity_even)
+    val parityOddLabel = stringResource(R.string.parity_odd)
+    val parityNoneSymbol = stringResource(R.string.parity_symbol_none)
+    val parityEvenSymbol = stringResource(R.string.parity_symbol_even)
+    val parityOddSymbol = stringResource(R.string.parity_symbol_odd)
     if (sheet == SheetType.AddSession) {
         ModalBottomSheet(
             onDismissRequest = { sheet = SheetType.None },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
-            AddSessionSheet(onDismiss = { sheet = SheetType.None })
+            AddSessionSheet(
+                onDismiss = { sheet = SheetType.None },
+                onCreate = { draft ->
+                    val nextIndex = sessions.size
+                    val forwardPath = if (draft.kind == SessionKind.Forward) {
+                        forwardPathTemplate.format(draft.devicePath, draft.targetPath)
+                    } else {
+                        draft.devicePath
+                    }
+                    val config = if (draft.kind == SessionKind.Forward) {
+                        forwardConfigLabel
+                    } else {
+                        serialConfigTemplate.format(
+                            draft.baudRate,
+                            draft.dataBits,
+                            when (draft.parity) {
+                                parityEvenLabel -> parityEvenSymbol
+                                parityOddLabel -> parityOddSymbol
+                                else -> parityNoneSymbol
+                            },
+                            draft.stopBits
+                        )
+                    }
+                    sessions = sessions + SessionItem(
+                        nameResId = R.string.app_name,
+                        subtitleResId = R.string.default_device_path,
+                        configResId = R.string.config_115200_8n1,
+                        statusResId = R.string.status_not_open,
+                        rxResId = R.string.sample_zero_bytes,
+                        txResId = R.string.sample_zero_bytes,
+                        connected = false,
+                        kind = draft.kind,
+                        displaySubtitle = forwardPath,
+                        displayConfig = config
+                    )
+                    sessionSettings = sessionSettings + (nextIndex to SessionSerialSettings(
+                        devicePath = draft.devicePath,
+                        baudRate = draft.baudRate,
+                        dataBits = draft.dataBits,
+                        parity = draft.parity,
+                        stopBits = draft.stopBits,
+                        flowControl = draft.flowControl,
+                        targetPath = draft.targetPath,
+                        targetBaudRate = draft.targetBaudRate,
+                        lineEnding = draft.lineEnding
+                    ))
+                    settingsStore.save(nextIndex, sessionSettings[nextIndex]!!)
+                    selectedSessionIndex = nextIndex
+                    if (draft.openAfterCreate) {
+                        runCatching {
+                            SerialService.start(context)
+                            serialManager.open(
+                                nextIndex,
+                                sessionSettings[nextIndex]!!.toPrimaryConfig(context.resources),
+                                sessionSettings[nextIndex]!!.toSecondaryConfig(context.resources)
+                            )
+                        }.onFailure { error -> serialManager.reportError(nextIndex, error) }
+                    }
+                }
+            )
         }
     }
     if (sheet == SheetType.SessionSettings) {
@@ -396,6 +521,7 @@ fun SerialComApp() {
                 onDismiss = { sheet = SheetType.None },
                 onSave = { settings ->
                     sessionSettings = sessionSettings + (selectedSessionIndex to settings)
+                    settingsStore.save(selectedSessionIndex, settings)
                     sheet = SheetType.None
                 }
             )
