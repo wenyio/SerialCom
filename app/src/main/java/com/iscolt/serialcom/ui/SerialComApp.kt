@@ -213,6 +213,17 @@ fun SerialComApp() {
     fun dismissInput() {
         dismissFocusAndKeyboard(focusManager, keyboardController, view)
     }
+    fun animateDrawerTo(targetOffsetPx: Float) {
+        scope.launch {
+            drawerAnimation.stop()
+            drawerAnimation.snapTo(drawerOffsetPx)
+            drawerAnimation.animateTo(
+                targetValue = targetOffsetPx,
+                animationSpec = tween(durationMillis = 220),
+                block = { drawerOffsetPx = value }
+            )
+        }
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -232,17 +243,6 @@ fun SerialComApp() {
         }
         val cornerRadius = 32.dp * drawerProgress
 
-        fun animateDrawerTo(targetOffsetPx: Float) {
-            scope.launch {
-                drawerAnimation.stop()
-                drawerAnimation.snapTo(drawerOffsetPx)
-                drawerAnimation.animateTo(
-                    targetValue = targetOffsetPx,
-                    animationSpec = tween(durationMillis = 220),
-                    block = { drawerOffsetPx = value }
-                )
-            }
-        }
         fun settleDrawer() {
             animateDrawerTo(
                 if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
@@ -613,8 +613,9 @@ fun SerialComApp() {
                 confirmButton = {
                     TextButton(onClick = {
                         val deletedPosition = sessions.indexOfFirst { it.storageIndex == deleteIndex }
+                        val deletingLastSession = sessions.size <= 1
                         val nextSelected = when {
-                            sessions.size <= 1 -> -1
+                            deletingLastSession -> -1
                             selectedSessionIndex != deleteIndex -> selectedSessionIndex
                             deletedPosition < sessions.lastIndex -> sessions[deletedPosition + 1].storageIndex
                             else -> sessions[deletedPosition - 1].storageIndex
@@ -626,6 +627,9 @@ fun SerialComApp() {
                         selectedSessionIndex = nextSelected
                         if (selectedSessionIndex == -1) {
                             screen = AppScreen.Sessions
+                        }
+                        if (deletingLastSession) {
+                            animateDrawerTo(0f)
                         }
                         pendingDeleteIndex = null
                     }) {
