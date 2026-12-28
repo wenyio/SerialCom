@@ -1,6 +1,7 @@
 package com.iscolt.serialcom.ui.sheets
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.iscolt.serialcom.R
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -36,8 +40,7 @@ fun DevicePathPicker(
     selectedPath: String,
     onSelected: (String) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var inputValue by remember(selectedPath) { mutableStateOf(selectedPath) }
+    var chooserVisible by remember { mutableStateOf(false) }
     val devices = listOf(
         stringResource(R.string.path_tty_s1),
         stringResource(R.string.path_tty_gs0),
@@ -45,44 +48,257 @@ fun DevicePathPicker(
         stringResource(R.string.path_tty_usb0)
     )
 
-    androidx.compose.material3.ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = inputValue,
-            onValueChange = {
-                inputValue = it
-                onSelected(it)
-                expanded = true
-            },
+            value = selectedPath,
+            onValueChange = {},
+            readOnly = true,
             label = { Text(label) },
-            placeholder = { Text(stringResource(R.string.device_path_input_hint)) },
             trailingIcon = {
-                androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = chooserVisible)
             },
             singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor()
+            modifier = Modifier.fillMaxWidth()
         )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { chooserVisible = true }
+        )
+    }
+
+    if (chooserVisible) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { chooserVisible = false }
+        ) {
+            DevicePathSelectionSheet(
+                label = label,
+                selectedPath = selectedPath,
+                devices = devices,
+                onDismiss = { chooserVisible = false },
+                onConfirm = { path ->
+                    onSelected(path)
+                    chooserVisible = false
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DevicePathSelectionSheet(
+    label: String,
+    selectedPath: String,
+    devices: List<String>,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var draftPath by remember(selectedPath) { mutableStateOf(selectedPath) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            stringResource(R.string.device_path_picker_title),
+            style = MaterialTheme.typography.headlineSmall
+        )
+        OutlinedTextField(
+            value = draftPath,
+            onValueChange = { draftPath = it },
+            label = { Text(label) },
+            placeholder = { Text(stringResource(R.string.device_path_input_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            stringResource(R.string.discovered_devices),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             devices.forEach { device ->
-                DropdownMenuItem(
-                    text = { Text(device) },
-                    onClick = {
-                        inputValue = device
-                        onSelected(device)
-                        expanded = false
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { draftPath = device },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (device == draftPath) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                     }
-                )
+                ) {
+                    Text(
+                        device,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            androidx.compose.material3.Button(
+                onClick = { onConfirm(draftPath) },
+                modifier = Modifier.weight(1f),
+                enabled = draftPath.isNotBlank()
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_cancel))
             }
         }
     }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun BaudRatePicker(
+    selectedRate: String,
+    onSelected: (String) -> Unit
+) {
+    var chooserVisible by remember { mutableStateOf(false) }
+    val commonRates = listOf(
+        stringResource(R.string.baud_rate_9600),
+        stringResource(R.string.baud_rate_115200),
+        stringResource(R.string.baud_rate_921600)
+    )
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = selectedRate,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.field_baud_rate)) },
+            trailingIcon = {
+                androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = chooserVisible)
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { chooserVisible = true }
+        )
+    }
+
+    if (chooserVisible) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { chooserVisible = false }
+        ) {
+            BaudRateSelectionSheet(
+                selectedRate = selectedRate,
+                commonRates = commonRates,
+                onDismiss = { chooserVisible = false },
+                onConfirm = { rate ->
+                    onSelected(rate)
+                    chooserVisible = false
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BaudRateSelectionSheet(
+    selectedRate: String,
+    commonRates: List<String>,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var draftRate by remember(selectedRate) { mutableStateOf(selectedRate) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            stringResource(R.string.baud_rate_picker_title),
+            style = MaterialTheme.typography.headlineSmall
+        )
+        OutlinedTextField(
+            value = draftRate,
+            onValueChange = { draftRate = it.filter(Char::isDigit) },
+            label = { Text(stringResource(R.string.field_baud_rate)) },
+            placeholder = { Text(stringResource(R.string.baud_rate_input_hint)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            stringResource(R.string.common_baud_rates),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            commonRates.forEach { rate ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { draftRate = rate },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (rate == draftRate) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    }
+                ) {
+                    Text(
+                        rate,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            androidx.compose.material3.Button(
+                onClick = { onConfirm(draftRate) },
+                modifier = Modifier.weight(1f),
+                enabled = draftRate.isNotBlank()
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DevicePathSelectionSheetPreview() {
+    DevicePathSelectionSheet(
+        label = stringResource(R.string.field_device_path),
+        selectedPath = stringResource(R.string.path_tty_s1),
+        devices = listOf(
+            stringResource(R.string.path_tty_s1),
+            stringResource(R.string.path_tty_gs0),
+            stringResource(R.string.path_tty_s2),
+            stringResource(R.string.path_tty_usb0)
+        ),
+        onDismiss = {},
+        onConfirm = {}
+    )
 }
 
 @Composable

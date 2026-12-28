@@ -35,6 +35,9 @@
     <string name="baud_rate_9600">9600</string>
     <string name="baud_rate_115200">115200</string>
     <string name="baud_rate_921600">921600</string>
+    <string name="baud_rate_picker_title">选择波特率</string>
+    <string name="baud_rate_input_hint">输入波特率，例如 460800</string>
+    <string name="common_baud_rates">常用波特率</string>
     <string name="field_data_bits">数据位</string>
     <string name="data_bits_7">7</string>
     <string name="data_bits_8">8</string>
@@ -115,6 +118,9 @@
     <string name="parity_symbol_even">E</string>
     <string name="parity_symbol_odd">O</string>
     <string name="device_path_input_hint">选择或输入设备路径</string>
+    <string name="device_path_picker_title">选择设备路径</string>
+    <string name="discovered_devices">已发现设备</string>
+    <string name="action_confirm">确定</string>
     <string name="device_select">选择设备</string>
     <string name="connection_forward_icon">⇄</string>
 </resources>

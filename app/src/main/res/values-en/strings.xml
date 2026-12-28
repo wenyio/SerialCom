@@ -89,6 +89,9 @@
     <string name="baud_rate_9600">9600</string>
     <string name="baud_rate_115200">115200</string>
     <string name="baud_rate_921600">921600</string>
+    <string name="baud_rate_picker_title">Select baud rate</string>
+    <string name="baud_rate_input_hint">Enter baud rate, for example 460800</string>
+    <string name="common_baud_rates">Common baud rates</string>
     <string name="data_bits_7">7</string>
     <string name="data_bits_8">8</string>
     <string name="parity_none">None</string>
@@ -115,6 +118,9 @@
     <string name="parity_symbol_even">E</string>
     <string name="parity_symbol_odd">O</string>
     <string name="device_path_input_hint">Select or enter a device path</string>
+    <string name="device_path_picker_title">Select device path</string>
+    <string name="discovered_devices">Discovered devices</string>
+    <string name="action_confirm">Confirm</string>
     <string name="device_select">Select device</string>
     <string name="connection_forward_icon">⇄</string>
 </resources>
