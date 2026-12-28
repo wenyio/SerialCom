@@ -84,6 +84,7 @@ fun TerminalScreen(
     var sendMode by rememberSaveable { mutableStateOf(SerialSendMode.TEXT) }
     var inputError by rememberSaveable { mutableStateOf(false) }
     var showAccessDetails by rememberSaveable { mutableStateOf(false) }
+    val logScrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val txLabel = stringResource(R.string.tx_prefix).trim()
@@ -149,6 +150,7 @@ fun TerminalScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScroll(logScrollState)
                     .padding(vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -453,7 +455,7 @@ private fun formatPayloadLines(message: TerminalMessage, mode: SerialDisplayMode
         .replace("\r\n", "\n")
         .replace('\r', '\n')
         .split('\n')
-        .filter(String::isNotEmpty)
+        .dropLastWhile(String::isEmpty)
 }
 
 private fun formatTimestamp(timestampMillis: Long, full: Boolean): String {
