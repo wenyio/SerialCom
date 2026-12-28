@@ -352,12 +352,17 @@ fun SerialComApp() {
                             },
                             title = {
                                 if (selectedSession != null) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         SerialStatusDot(selectedRuntime.state)
                                         Spacer(modifier = Modifier.width(10.dp))
                                         SessionName(
                                             session = selectedSession,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.weight(1f),
+                                            compact = true
                                         )
                                     }
                                 } else {

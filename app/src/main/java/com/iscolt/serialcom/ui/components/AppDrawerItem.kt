@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
@@ -130,20 +131,29 @@ fun SessionHeader(
 fun SessionName(
     session: SessionItem,
     fontWeight: FontWeight? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
+    val subtitle = session.displaySubtitle ?: stringResource(session.subtitleResId)
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            session.displaySubtitle ?: stringResource(session.subtitleResId),
+            text = if (compact) subtitle.toCompactEndpointLabel() else subtitle,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = fontWeight
+            fontWeight = fontWeight,
+            maxLines = if (compact) 1 else Int.MAX_VALUE,
+            overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip
         )
     }
 }
+
+private fun String.toCompactEndpointLabel(): String =
+    split("⇄").joinToString(" ⇄ ") { endpoint ->
+        endpoint.trim().removePrefix("/dev/")
+    }
 
 @Preview(showBackground = true)
 @Composable
