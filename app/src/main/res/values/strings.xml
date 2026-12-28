@@ -9,6 +9,7 @@
     <string name="settings_icon_description">设置</string>
     <string name="edit_session_icon_description">编辑连接</string>
     <string name="menu_icon_description">打开菜单</string>
+    <string name="back_icon_description">返回</string>
     <string name="add_session_icon_description">添加连接</string>
     <string name="action_add">添加</string>
     <string name="all_sessions">全部连接</string>
@@ -144,6 +145,18 @@
     <string name="serial_state_disconnected">已断开</string>
     <string name="serial_state_stopped">未打开</string>
     <string name="serial_error_details_title">错误信息</string>
+    <string name="serial_access_status_icon_description">打开串口访问诊断</string>
+    <string name="serial_access_diagnostics_title">串口访问诊断</string>
+    <string name="serial_access_diagnostics_summary">当前串口打开失败，可能是设备权限或 SELinux 策略限制。</string>
+    <string name="serial_access_device_path">设备路径</string>
+    <string name="serial_access_error_label">错误信息</string>
+    <string name="serial_access_steps_title">处理步骤</string>
+    <string name="serial_access_step_check_enforce">1. 检查 SELinux 状态：adb shell getenforce</string>
+    <string name="serial_access_step_check_node">2. 检查设备节点：adb shell ls -lZ %1$s</string>
+    <string name="serial_access_step_temporary">3. userdebug 临时验证：adb shell setenforce 0</string>
+    <string name="serial_access_step_retry">4. 返回应用后点击“重新打开”。</string>
+    <string name="serial_access_no_system_change">应用不会自动修改 SELinux 或系统权限。</string>
+    <string name="serial_access_retry">重新打开</string>
     <string name="display_mode_text">文本</string>
     <string name="display_mode_hex">HEX</string>
     <string name="action_clear_log">清空</string>

@@ -16,17 +16,23 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,19 +64,22 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun TerminalScreen(
     session: SessionItem,
     expanded: Boolean,
     showTimestamp: Boolean,
     showFullTimestamp: Boolean,
     runtime: SerialRuntimeState = SerialRuntimeState(),
+    devicePaths: List<String> = emptyList(),
     onSend: (String) -> Unit = {},
-    onClearLog: () -> Unit = {}
+    onClearLog: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var inputFocused by rememberSaveable { mutableStateOf(false) }
     var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
-    var showErrorDetails by rememberSaveable { mutableStateOf(false) }
+    var showAccessDetails by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val txLabel = stringResource(R.string.tx_prefix).trim()
@@ -177,6 +186,23 @@ fun TerminalScreen(
                 .padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (runtime.lastError != null && runtime.state in setOf(
+                    com.iscolt.serialcom.serial.SerialSessionState.ERROR,
+                    com.iscolt.serialcom.serial.SerialSessionState.DISCONNECTED
+                )
+            ) {
+                IconButton(
+                    onClick = { showAccessDetails = true },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_warning),
+                        contentDescription = stringResource(R.string.serial_access_status_icon_description),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
             BasicTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -244,26 +270,106 @@ fun TerminalScreen(
                     textAlign = TextAlign.End,
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { showErrorDetails = true }
+                        .clickable { showAccessDetails = true }
                 )
             }
         }
     }
 
-    if (showErrorDetails) {
-        runtime.lastError?.let { error ->
-            AlertDialog(
-                onDismissRequest = { showErrorDetails = false },
-                title = { Text(stringResource(R.string.serial_error_details_title)) },
-                text = { Text(error) },
-                confirmButton = {
-                    TextButton(onClick = { showErrorDetails = false }) {
-                        Text(stringResource(R.string.action_confirm))
-                    }
-                }
+    if (showAccessDetails && runtime.lastError != null) {
+        ModalBottomSheet(
+            onDismissRequest = { showAccessDetails = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            SerialAccessDetailsSheet(
+                devicePaths = devicePaths,
+                error = runtime.lastError,
+                onRetry = {
+                    showAccessDetails = false
+                    onRetry()
+                },
+                onDismiss = { showAccessDetails = false }
             )
         }
     }
+}
+
+@Composable
+private fun SerialAccessDetailsSheet(
+    devicePaths: List<String>,
+    error: String,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            stringResource(R.string.serial_access_diagnostics_title),
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Text(
+            stringResource(R.string.serial_access_diagnostics_summary),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            stringResource(R.string.serial_access_device_path),
+            style = MaterialTheme.typography.titleMedium
+        )
+        devicePaths.forEach { path ->
+            Text(path, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HorizontalDivider()
+        Text(
+            stringResource(R.string.serial_access_error_label),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(error, color = MaterialTheme.colorScheme.error)
+        Text(
+            stringResource(R.string.serial_access_steps_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(stringResource(R.string.serial_access_step_check_enforce))
+        devicePaths.forEach { path ->
+            Text(stringResource(R.string.serial_access_step_check_node, path))
+        }
+        Text(stringResource(R.string.serial_access_step_temporary))
+        Text(stringResource(R.string.serial_access_step_retry))
+        Text(
+            stringResource(R.string.serial_access_no_system_change),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.serial_access_retry))
+            }
+            androidx.compose.material3.OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SerialAccessDetailsSheetPreview() {
+    SerialAccessDetailsSheet(
+        devicePaths = listOf("/dev/ttyGS0"),
+        error = "Permission denied",
+        onRetry = {},
+        onDismiss = {}
+    )
 }
 
 private fun formatPayload(message: TerminalMessage, mode: SerialDisplayMode): String {

@@ -257,6 +257,32 @@ fun SerialComApp() {
             )
         }
 
+        val mainContentSwipeModifier = if (screen == AppScreen.Sessions) {
+            Modifier.pointerInput(drawerWidthPx) {
+                var rightSwipeDismissed = false
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, dragAmount ->
+                        if (dragAmount > 0f && !rightSwipeDismissed) {
+                            dismissInput()
+                            rightSwipeDismissed = true
+                        }
+                        drawerOffsetPx = (drawerOffsetPx + dragAmount)
+                            .coerceIn(0f, drawerWidthPx)
+                    },
+                    onDragEnd = {
+                        rightSwipeDismissed = false
+                        settleDrawer()
+                    },
+                    onDragCancel = {
+                        rightSwipeDismissed = false
+                        settleDrawer()
+                    }
+                )
+            }
+        } else {
+            Modifier
+        }
+
         BackHandler(enabled = drawerProgress > 0f) {
             dismissInput()
             animateDrawerTo(0f)
@@ -275,40 +301,32 @@ fun SerialComApp() {
                         bottomStart = cornerRadius
                     )
                 )
-                .pointerInput(drawerWidthPx) {
-                    var rightSwipeDismissed = false
-                    detectHorizontalDragGestures(
-                        onHorizontalDrag = { _, dragAmount ->
-                            if (dragAmount > 0f && !rightSwipeDismissed) {
-                                dismissInput()
-                                rightSwipeDismissed = true
-                            }
-                            drawerOffsetPx = (drawerOffsetPx + dragAmount)
-                                .coerceIn(0f, drawerWidthPx)
-                        },
-                        onDragEnd = {
-                            rightSwipeDismissed = false
-                            settleDrawer()
-                        },
-                        onDragCancel = {
-                            rightSwipeDismissed = false
-                            settleDrawer()
-                        }
-                    )
-                }
+                .then(mainContentSwipeModifier)
         ) {
             Scaffold(
                 topBar = {
                     TopAppBar(
                         navigationIcon = {
-                            IconButton(onClick = {
-                                dismissInput()
-                                animateDrawerTo(drawerWidthPx)
-                            }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_menu),
-                                    contentDescription = stringResource(R.string.menu_icon_description)
-                                )
+                            if (screen == AppScreen.Settings) {
+                                IconButton(onClick = {
+                                    dismissInput()
+                                    screen = AppScreen.Sessions
+                                }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_arrow_back),
+                                        contentDescription = stringResource(R.string.back_icon_description)
+                                    )
+                                }
+                            } else {
+                                IconButton(onClick = {
+                                    dismissInput()
+                                    animateDrawerTo(drawerWidthPx)
+                                }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_menu),
+                                        contentDescription = stringResource(R.string.menu_icon_description)
+                                    )
+                                }
                             }
                         },
                         title = {
@@ -404,6 +422,12 @@ fun SerialComApp() {
                                 showTimestamp = showTimestamp,
                                 showFullTimestamp = showFullTimestamp,
                                 runtime = selectedRuntime,
+                                devicePaths = listOfNotNull(
+                                    settings.devicePath,
+                                    settings.targetPath.takeIf {
+                                        selectedSession.kind == SessionKind.Forward && it.isNotBlank()
+                                    }
+                                ),
                                 onSend = { text ->
                                     val lineEnding = when (settings.lineEnding) {
                                         lineEndingLf -> "\n"
@@ -412,7 +436,24 @@ fun SerialComApp() {
                                     }
                                     serialManager.sendText(activeSessionIndex, text, lineEnding)
                                 },
-                                onClearLog = { serialManager.clearLog(activeSessionIndex) }
+                                onClearLog = { serialManager.clearLog(activeSessionIndex) },
+                                onRetry = {
+                                    runCatching {
+                                        SerialService.start(context)
+                                        serialManager.open(
+                                            activeSessionIndex,
+                                            settings.toPrimaryConfig(context.resources),
+                                            if (selectedSession.kind == SessionKind.Forward) {
+                                                settings.toSecondaryConfig(context.resources)
+                                            } else {
+                                                null
+                                            },
+                                            settings.forwardDirection
+                                        )
+                                    }.onFailure { error ->
+                                        serialManager.reportError(activeSessionIndex, error)
+                                    }
+                                }
                             )
                         }
                         AppScreen.Settings -> SettingsScreen(
