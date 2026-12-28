@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
+import java.io.InterruptedIOException
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 
@@ -23,6 +24,7 @@ class SerialSessionManager(
     private val handles = ConcurrentHashMap<Int, List<LinuxTtyBackend.Handle>>()
     private val jobs = ConcurrentHashMap<Int, Job>()
     private val operationLocks = ConcurrentHashMap<Int, Any>()
+    private val closingIndices = ConcurrentHashMap.newKeySet<Int>()
     private val pathOwners = ConcurrentHashMap<String, Int>()
     private val _states = MutableStateFlow<Map<Int, SerialRuntimeState>>(emptyMap())
     val states: StateFlow<Map<Int, SerialRuntimeState>> = _states.asStateFlow()
@@ -94,12 +96,17 @@ class SerialSessionManager(
     fun close(index: Int) {
         Log.i(TAG, "close index=$index")
         val lock = operationLocks.computeIfAbsent(index) { Any() }
+        closingIndices.add(index)
         scope.launch {
             synchronized(lock) {
-                jobs.remove(index)?.cancel()
-                releaseResources(index)
-                update(index) { it.copy(state = SerialSessionState.STOPPED) }
-                Log.i(TAG, "close index=$index result=success")
+                try {
+                    jobs.remove(index)?.cancel()
+                    releaseResources(index)
+                    update(index) { it.copy(state = SerialSessionState.STOPPED) }
+                    Log.i(TAG, "close index=$index result=success")
+                } finally {
+                    closingIndices.remove(index)
+                }
             }
         }
     }
@@ -242,7 +249,7 @@ class SerialSessionManager(
                 throw cancellation
             } catch (error: Throwable) {
                 val currentJob = currentCoroutineContext()[Job]
-                if (!currentCoroutineContext().isActive || jobs[index] !== currentJob) {
+                if (!currentCoroutineContext().isActive || closingIndices.contains(index) || jobs[index] !== currentJob) {
                     Log.d(TAG, "receive index=$index ignored=closed message=${error.message}")
                     return@launch
                 }
@@ -265,29 +272,36 @@ class SerialSessionManager(
         target: LinuxTtyBackend.Handle,
         buffer: ByteArray
     ) {
-        while (currentCoroutineContext().isActive && jobs[index] != null) {
-            val count = backend.read(source, buffer)
-            if (count > 0) {
-                val data = buffer.copyOf(count)
-                val written = backend.write(target, data)
-                logPayload("receive index=$index path=${source.path} forward=true", data)
-                logPayload("send index=$index path=${target.path} forward=true", data)
-                update(index) {
-                    it.copy(
-                        rxBytes = it.rxBytes + count,
-                        txBytes = it.txBytes + written,
-                        messages = appendMessage(
-                            it.messages,
-                            data,
-                            isTx = false,
-                            sourcePath = source.path,
-                            targetPath = target.path
+        try {
+            while (currentCoroutineContext().isActive && jobs[index] != null) {
+                val count = backend.read(source, buffer)
+                if (count > 0) {
+                    val data = buffer.copyOf(count)
+                    val written = backend.write(target, data)
+                    logPayload("receive index=$index path=${source.path} forward=true", data)
+                    logPayload("send index=$index path=${target.path} forward=true", data)
+                    update(index) {
+                        it.copy(
+                            rxBytes = it.rxBytes + count,
+                            txBytes = it.txBytes + written,
+                            messages = appendMessage(
+                                it.messages,
+                                data,
+                                isTx = false,
+                                sourcePath = source.path,
+                                targetPath = target.path
+                            )
                         )
-                    )
+                    }
+                } else {
+                    delay(20)
                 }
-            } else {
-                delay(20)
             }
+        } catch (error: InterruptedIOException) {
+            if (!currentCoroutineContext().isActive || jobs[index] == null) {
+                return
+            }
+            throw error
         }
     }
 
