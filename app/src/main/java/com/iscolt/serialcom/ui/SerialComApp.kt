@@ -251,15 +251,22 @@ fun SerialComApp() {
                     )
                 )
                 .pointerInput(drawerWidthPx) {
+                    var rightSwipeDismissed = false
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { _, dragAmount ->
+                            if (dragAmount > 0f && !rightSwipeDismissed) {
+                                dismissInput()
+                                rightSwipeDismissed = true
+                            }
                             drawerOffsetPx = (drawerOffsetPx + dragAmount)
                                 .coerceIn(0f, drawerWidthPx)
                         },
                         onDragEnd = {
+                            rightSwipeDismissed = false
                             settleDrawer()
                         },
                         onDragCancel = {
+                            rightSwipeDismissed = false
                             settleDrawer()
                         }
                     )
