@@ -444,6 +444,7 @@ fun SerialComApp() {
                             val settings = selectedSettings
                             TerminalScreen(
                                 session = selectedSession,
+                                sessionIndex = activeSessionIndex,
                                 expanded = expanded,
                                 showTimestamp = showTimestamp,
                                 showFullTimestamp = showFullTimestamp,

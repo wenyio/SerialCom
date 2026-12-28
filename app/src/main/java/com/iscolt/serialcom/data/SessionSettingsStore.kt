@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.serial.ForwardDirection
+import com.iscolt.serialcom.serial.SerialDisplayMode
+import com.iscolt.serialcom.serial.SerialSendMode
 import com.iscolt.serialcom.model.SessionKind
 import com.iscolt.serialcom.ui.sheets.SessionSerialSettings
 import java.util.Locale
@@ -62,6 +64,28 @@ class SessionSettingsStore(context: Context) {
     fun save(index: Int, settings: SessionSerialSettings) {
         val prefix = key(index)
         putSettings(preferences.edit(), prefix, settings).apply()
+    }
+
+    fun loadDisplayMode(index: Int): SerialDisplayMode = runCatching {
+        SerialDisplayMode.valueOf(
+            preferences.getString("${key(index)}displayMode", SerialDisplayMode.TEXT.name)
+                ?: SerialDisplayMode.TEXT.name
+        )
+    }.getOrDefault(SerialDisplayMode.TEXT)
+
+    fun saveDisplayMode(index: Int, mode: SerialDisplayMode) {
+        preferences.edit().putString("${key(index)}displayMode", mode.name).apply()
+    }
+
+    fun loadSendMode(index: Int): SerialSendMode = runCatching {
+        SerialSendMode.valueOf(
+            preferences.getString("${key(index)}sendMode", SerialSendMode.TEXT.name)
+                ?: SerialSendMode.TEXT.name
+        )
+    }.getOrDefault(SerialSendMode.TEXT)
+
+    fun saveSendMode(index: Int, mode: SerialSendMode) {
+        preferences.edit().putString("${key(index)}sendMode", mode.name).apply()
     }
 
     fun saveSession(index: Int, kind: SessionKind, settings: SessionSerialSettings) {

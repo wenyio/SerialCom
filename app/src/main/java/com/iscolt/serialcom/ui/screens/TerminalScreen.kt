@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
+import com.iscolt.serialcom.data.SessionSettingsStore
 import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.serial.SerialDisplayMode
 import com.iscolt.serialcom.serial.SerialErrorKind
@@ -72,6 +75,7 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 fun TerminalScreen(
     session: SessionItem,
+    sessionIndex: Int = -1,
     expanded: Boolean,
     showTimestamp: Boolean,
     showFullTimestamp: Boolean,
@@ -81,14 +85,21 @@ fun TerminalScreen(
     onClearLog: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val sessionSettingsStore = androidx.compose.runtime.remember(context) { SessionSettingsStore(context) }
     var input by rememberSaveable { mutableStateOf("") }
     var inputFocused by rememberSaveable { mutableStateOf(false) }
-    var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
-    var sendMode by rememberSaveable { mutableStateOf(SerialSendMode.TEXT) }
+    var displayMode by rememberSaveable(sessionIndex) {
+        mutableStateOf(sessionSettingsStore.loadDisplayMode(sessionIndex))
+    }
+    var sendMode by rememberSaveable(sessionIndex) {
+        mutableStateOf(sessionSettingsStore.loadSendMode(sessionIndex))
+    }
     var sendTargetPath by rememberSaveable { mutableStateOf(devicePaths.firstOrNull()) }
     var inputError by rememberSaveable { mutableStateOf(false) }
     var showAccessDetails by rememberSaveable { mutableStateOf(false) }
     val logScrollState = rememberScrollState()
+    val targetScrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val txLabel = stringResource(R.string.tx_prefix).trim()
@@ -126,6 +137,25 @@ fun TerminalScreen(
         }
     }
 
+    fun toggleDisplayMode() {
+        displayMode = if (displayMode == SerialDisplayMode.TEXT) {
+            SerialDisplayMode.HEX
+        } else {
+            SerialDisplayMode.TEXT
+        }
+        sessionSettingsStore.saveDisplayMode(sessionIndex, displayMode)
+    }
+
+    fun toggleSendMode() {
+        sendMode = if (sendMode == SerialSendMode.TEXT) {
+            SerialSendMode.HEX
+        } else {
+            SerialSendMode.TEXT
+        }
+        inputError = false
+        sessionSettingsStore.saveSendMode(sessionIndex, sendMode)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -140,14 +170,19 @@ fun TerminalScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
             FilterChip(
-                selected = displayMode == SerialDisplayMode.TEXT,
-                onClick = { displayMode = SerialDisplayMode.TEXT },
-                label = { Text(stringResource(R.string.display_mode_text)) }
-            )
-            FilterChip(
                 selected = displayMode == SerialDisplayMode.HEX,
-                onClick = { displayMode = SerialDisplayMode.HEX },
-                label = { Text(stringResource(R.string.display_mode_hex)) }
+                onClick = ::toggleDisplayMode,
+                label = {
+                    Text(
+                        stringResource(
+                            if (displayMode == SerialDisplayMode.HEX) {
+                                R.string.display_mode_hex
+                            } else {
+                                R.string.display_mode_text
+                            }
+                        )
+                    )
+                }
             )
             Text(
                 text = stringResource(R.string.action_clear_log),
@@ -219,46 +254,51 @@ fun TerminalScreen(
 
         val inputShape = RoundedCornerShape(28.dp)
         Column(modifier = Modifier.fillMaxWidth()) {
-            if (devicePaths.size > 1) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = sendTargetLabel,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    devicePaths.forEach { path ->
-                        FilterChip(
-                            selected = sendTargetPath == path,
-                            onClick = { sendTargetPath = path },
-                            label = { Text(path) }
-                        )
-                    }
-                }
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                horizontalArrangement = if (devicePaths.size > 1) {
+                    Arrangement.spacedBy(8.dp)
+                } else {
+                    Arrangement.End
+                }
             ) {
-                FilterChip(
-                    selected = sendMode == SerialSendMode.TEXT,
-                    onClick = {
-                        sendMode = SerialSendMode.TEXT
-                        inputError = false
-                    },
-                    label = { Text(stringResource(R.string.display_mode_text)) }
-                )
+                if (devicePaths.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(targetScrollState),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = sendTargetLabel,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        devicePaths.forEach { path ->
+                            FilterChip(
+                                selected = sendTargetPath == path,
+                                onClick = { sendTargetPath = path },
+                                label = { Text(path) }
+                            )
+                        }
+                    }
+                }
                 FilterChip(
                     selected = sendMode == SerialSendMode.HEX,
-                    onClick = {
-                        sendMode = SerialSendMode.HEX
-                        inputError = false
-                    },
-                    label = { Text(stringResource(R.string.display_mode_hex)) }
+                    onClick = ::toggleSendMode,
+                    label = {
+                        Text(
+                            stringResource(
+                                if (sendMode == SerialSendMode.HEX) {
+                                    R.string.display_mode_hex
+                                } else {
+                                    R.string.display_mode_text
+                                }
+                            )
+                        )
+                    }
                 )
             }
             Row(
