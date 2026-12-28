@@ -33,10 +33,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +82,6 @@ fun TerminalScreen(
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var inputFocused by rememberSaveable { mutableStateOf(false) }
-    var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
     var sendMode by rememberSaveable { mutableStateOf(SerialSendMode.TEXT) }
     var inputError by rememberSaveable { mutableStateOf(false) }
     var showAccessDetails by rememberSaveable { mutableStateOf(false) }
@@ -93,6 +94,10 @@ fun TerminalScreen(
     val bytesUnitKilobytes = stringResource(R.string.bytes_format_kilobytes)
     val bytesUnitMegabytes = stringResource(R.string.bytes_format_megabytes)
     val hexInputInvalid = stringResource(R.string.hex_input_invalid)
+    LaunchedEffect(runtime.messages.lastOrNull(), showTimestamp, showFullTimestamp) {
+        withFrameNanos { }
+        logScrollState.scrollTo(logScrollState.maxValue)
+    }
     fun sendInput(clearFocus: Boolean = false) {
         if (input.isNotBlank()) {
             val valid = sendMode != SerialSendMode.HEX ||
@@ -119,28 +124,6 @@ fun TerminalScreen(
             .imePadding(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-        ) {
-            FilterChip(
-                selected = displayMode == SerialDisplayMode.TEXT,
-                onClick = { displayMode = SerialDisplayMode.TEXT },
-                label = { Text(stringResource(R.string.display_mode_text)) }
-            )
-            FilterChip(
-                selected = displayMode == SerialDisplayMode.HEX,
-                onClick = { displayMode = SerialDisplayMode.HEX },
-                label = { Text(stringResource(R.string.display_mode_hex)) }
-            )
-            Text(
-                text = stringResource(R.string.action_clear_log),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onClearLog)
-            )
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,7 +138,7 @@ fun TerminalScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 runtime.messages.forEach { message ->
-                    formatPayloadLines(message, displayMode).forEachIndexed { lineIndex, payload ->
+                    formatPayloadLines(message, SerialDisplayMode.TEXT).forEachIndexed { lineIndex, payload ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
@@ -198,20 +181,35 @@ fun TerminalScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
+                FilterChip(
+                    selected = sendMode == SerialSendMode.TEXT,
+                    onClick = {
+                        sendMode = SerialSendMode.TEXT
+                        inputError = false
+                    },
+                    label = { Text(stringResource(R.string.display_mode_text)) }
+                )
                 FilterChip(
                     selected = sendMode == SerialSendMode.HEX,
                     onClick = {
-                        sendMode = if (sendMode == SerialSendMode.HEX) {
-                            SerialSendMode.TEXT
-                        } else {
-                            SerialSendMode.HEX
-                        }
+                        sendMode = SerialSendMode.HEX
                         inputError = false
                     },
                     label = { Text(stringResource(R.string.display_mode_hex)) }
                 )
+                Text(
+                    text = stringResource(R.string.action_clear_log),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(onClick = onClearLog)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
