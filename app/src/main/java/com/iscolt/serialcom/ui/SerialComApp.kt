@@ -65,6 +65,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iscolt.serialcom.R
+import com.iscolt.serialcom.data.AppSettingsStore
 import com.iscolt.serialcom.data.SessionSettingsStore
 import com.iscolt.serialcom.model.AppScreen
 import com.iscolt.serialcom.model.SheetType
@@ -92,15 +93,16 @@ import kotlinx.coroutines.launch
 @Composable
 @Preview
 fun SerialComApp() {
+    val context = LocalContext.current
+    val appSettingsStore = remember(context) { AppSettingsStore(context) }
     var screen by rememberSaveable { mutableStateOf(AppScreen.Sessions) }
     var selectedSessionIndex by rememberSaveable { mutableIntStateOf(0) }
     var sessions by remember { mutableStateOf(previewSessions) }
     var sheet by remember { mutableStateOf(SheetType.None) }
     var sessionSettings by remember { mutableStateOf<Map<Int, SessionSerialSettings>>(emptyMap()) }
-    var showTimestamp by rememberSaveable { mutableStateOf(false) }
-    var showFullTimestamp by rememberSaveable { mutableStateOf(false) }
+    var showTimestamp by rememberSaveable { mutableStateOf(appSettingsStore.loadShowTimestamp()) }
+    var showFullTimestamp by rememberSaveable { mutableStateOf(appSettingsStore.loadShowFullTimestamp()) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val settingsStore = remember(context) { SessionSettingsStore(context) }
     val serialManager = remember { SerialSessionManager.shared }
     val runtimeStates by serialManager.states.collectAsState()
@@ -336,12 +338,17 @@ fun SerialComApp() {
                             showTimestamp = showTimestamp,
                             onShowTimestampChange = {
                                 showTimestamp = it
+                                appSettingsStore.saveShowTimestamp(it)
                                 if (!it) {
                                     showFullTimestamp = false
+                                    appSettingsStore.saveShowFullTimestamp(false)
                                 }
                             },
                             showFullTimestamp = showFullTimestamp,
-                            onShowFullTimestampChange = { showFullTimestamp = it }
+                            onShowFullTimestampChange = {
+                                showFullTimestamp = it
+                                appSettingsStore.saveShowFullTimestamp(it)
+                            }
                         )
                     }
                 }
