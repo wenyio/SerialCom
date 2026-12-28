@@ -22,6 +22,7 @@ class SerialSessionManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val handles = ConcurrentHashMap<Int, List<LinuxTtyBackend.Handle>>()
     private val jobs = ConcurrentHashMap<Int, Job>()
+    private val operationLocks = ConcurrentHashMap<Int, Any>()
     private val pathOwners = ConcurrentHashMap<String, Int>()
     private val _states = MutableStateFlow<Map<Int, SerialRuntimeState>>(emptyMap())
     val states: StateFlow<Map<Int, SerialRuntimeState>> = _states.asStateFlow()
@@ -32,12 +33,12 @@ class SerialSessionManager(
         secondary: SerialConfig? = null,
         direction: ForwardDirection = ForwardDirection.BIDIRECTIONAL
     ) {
-        if (jobs[index]?.isActive == true) {
-            Log.d(TAG, "open index=$index ignored=already_running")
-            return
-        }
-        Log.i(TAG, "open index=$index primary=${primary.devicePath} secondary=${secondary?.devicePath ?: "-"} direction=$direction")
-        scope.launch {
+        val lock = operationLocks.computeIfAbsent(index) { Any() }
+        synchronized(lock) {
+            if (jobs[index]?.isActive == true || _states.value[index]?.state == SerialSessionState.OPENING) {
+                Log.d(TAG, "open index=$index ignored=already_running_or_opening")
+                return
+            }
             update(index) {
                 it.copy(
                     state = SerialSessionState.OPENING,
@@ -45,41 +46,46 @@ class SerialSessionManager(
                     lastErrorKind = SerialErrorKind.UNKNOWN
                 )
             }
-            try {
-                val paths = listOfNotNull(primary.devicePath, secondary?.devicePath)
-                val conflict = paths.firstOrNull { owner ->
-                    pathOwners[owner]?.let { it != index } == true
-                }
-                require(conflict == null) { "Serial port is already in use: $conflict" }
-                require(paths.distinct().size == paths.size) { "Forwarding endpoints must be different" }
-
-                val opened = mutableListOf<LinuxTtyBackend.Handle>()
+        }
+        Log.i(TAG, "open index=$index primary=${primary.devicePath} secondary=${secondary?.devicePath ?: "-"} direction=$direction")
+        scope.launch {
+            synchronized(lock) {
                 try {
-                    opened += backend.open(primary)
-                    secondary?.let { opened += backend.open(it) }
+                    val paths = listOfNotNull(primary.devicePath, secondary?.devicePath)
+                    val conflict = paths.firstOrNull { owner ->
+                        pathOwners[owner]?.let { it != index } == true
+                    }
+                    require(conflict == null) { "Serial port is already in use: $conflict" }
+                    require(paths.distinct().size == paths.size) { "Forwarding endpoints must be different" }
+
+                    val opened = mutableListOf<LinuxTtyBackend.Handle>()
+                    try {
+                        opened += backend.open(primary)
+                        secondary?.let { opened += backend.open(it) }
+                    } catch (throwable: Throwable) {
+                        opened.forEach { handle -> runCatching { backend.close(handle) } }
+                        throw throwable
+                    }
+                    handles[index] = opened
+                    paths.forEach { pathOwners[it] = index }
+                    update(index) {
+                        it.copy(
+                            state = SerialSessionState.RUNNING,
+                            lastError = null,
+                            lastErrorKind = SerialErrorKind.UNKNOWN
+                        )
+                    }
+                    Log.i(TAG, "open index=$index result=success endpoints=${paths.joinToString(",")}")
+                    jobs[index] = launchReadLoop(index, primary, secondary, direction)
                 } catch (throwable: Throwable) {
-                    opened.forEach { handle -> runCatching { backend.close(handle) } }
-                    throw throwable
-                }
-                handles[index] = opened
-                paths.forEach { pathOwners[it] = index }
-                update(index) {
-                    it.copy(
-                        state = SerialSessionState.RUNNING,
-                        lastError = null,
-                        lastErrorKind = SerialErrorKind.UNKNOWN
-                    )
-                }
-                Log.i(TAG, "open index=$index result=success endpoints=${paths.joinToString(",")}")
-                jobs[index] = launchReadLoop(index, primary, secondary, direction)
-            } catch (throwable: Throwable) {
-                Log.e(TAG, "open index=$index result=failure message=${throwable.message}", throwable)
-                update(index) {
-                    it.copy(
-                        state = SerialSessionState.ERROR,
-                        lastError = throwable.message ?: throwable.javaClass.simpleName,
-                        lastErrorKind = errorKind(throwable)
-                    )
+                    Log.e(TAG, "open index=$index result=failure message=${throwable.message}", throwable)
+                    update(index) {
+                        it.copy(
+                            state = SerialSessionState.ERROR,
+                            lastError = throwable.message ?: throwable.javaClass.simpleName,
+                            lastErrorKind = errorKind(throwable)
+                        )
+                    }
                 }
             }
         }
@@ -87,11 +93,14 @@ class SerialSessionManager(
 
     fun close(index: Int) {
         Log.i(TAG, "close index=$index")
+        val lock = operationLocks.computeIfAbsent(index) { Any() }
         scope.launch {
-            jobs.remove(index)?.cancel()
-            releaseResources(index)
-            update(index) { it.copy(state = SerialSessionState.STOPPED) }
-            Log.i(TAG, "close index=$index result=success")
+            synchronized(lock) {
+                jobs.remove(index)?.cancel()
+                releaseResources(index)
+                update(index) { it.copy(state = SerialSessionState.STOPPED) }
+                Log.i(TAG, "close index=$index result=success")
+            }
         }
     }
 
@@ -162,10 +171,13 @@ class SerialSessionManager(
     fun state(index: Int): SerialRuntimeState = states.value[index] ?: SerialRuntimeState()
 
     fun remove(index: Int) {
+        val lock = operationLocks.computeIfAbsent(index) { Any() }
         scope.launch {
-            jobs.remove(index)?.cancel()
-            releaseResources(index)
-            _states.value = _states.value - index
+            synchronized(lock) {
+                jobs.remove(index)?.cancel()
+                releaseResources(index)
+                _states.value = _states.value - index
+            }
         }
     }
 
