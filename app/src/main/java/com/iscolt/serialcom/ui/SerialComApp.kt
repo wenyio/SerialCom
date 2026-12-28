@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,9 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -114,11 +115,17 @@ fun SerialComApp() {
             .fillMaxSize()
             .clearFocusAndHideKeyboardOnTap()
     ) {
-        val drawerWidth = minOf(maxWidth * 0.84f, 320.dp)
+        val drawerWidth = minOf(maxWidth * 0.82f, 400.dp)
         val density = LocalDensity.current
         val drawerWidthPx = with(density) { drawerWidth.toPx() }
         val mainOffset = with(density) { drawerOffsetPx.toDp() }
         val drawerOffset = mainOffset - drawerWidth
+        val drawerProgress = if (drawerWidthPx > 0f) {
+            (drawerOffsetPx / drawerWidthPx).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        val cornerRadius = 32.dp * drawerProgress
 
         fun animateDrawerTo(targetOffsetPx: Float) {
             scope.launch {
@@ -138,6 +145,12 @@ fun SerialComApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = mainOffset)
+                .clip(
+                    RoundedCornerShape(
+                        topStart = cornerRadius,
+                        bottomStart = cornerRadius
+                    )
+                )
                 .pointerInput(drawerWidthPx) {
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { change, dragAmount ->
@@ -248,7 +261,7 @@ fun SerialComApp() {
         }
 
 
-        if (drawerOffsetPx > 0.5f) {
+        if (drawerProgress > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -261,19 +274,17 @@ fun SerialComApp() {
             )
         }
 
-        ModalDrawerSheet(
+        Column(
             modifier = Modifier
                 .width(drawerWidth)
                 .fillMaxHeight()
-                .shadow(
-                    elevation = 8.dp,
-                    shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
-                    clip = false
-                )
                 .offset(x = drawerOffset)
-                .zIndex(2f),
-            drawerShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
-            drawerTonalElevation = 0.dp
+                .background(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RectangleShape
+                )
+                .systemBarsPadding()
+                .zIndex(2f)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -337,22 +348,3 @@ fun SerialComApp() {
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
