@@ -134,7 +134,7 @@
     <string name="serial_state_error">错误</string>
     <string name="serial_state_disconnected">已断开</string>
     <string name="serial_state_stopped">未打开</string>
-    <string name="serial_error_format">串口错误：%1$s</string>
+    <string name="serial_error_details_title">错误信息</string>
     <string name="display_mode_text">文本</string>
     <string name="display_mode_hex">HEX</string>
     <string name="action_clear_log">清空</string>

@@ -134,7 +134,7 @@
     <string name="serial_state_error">Error</string>
     <string name="serial_state_disconnected">Disconnected</string>
     <string name="serial_state_stopped">Not open</string>
-    <string name="serial_error_format">Serial error: %1$s</string>
+    <string name="serial_error_details_title">Error details</string>
     <string name="display_mode_text">Text</string>
     <string name="display_mode_hex">HEX</string>
     <string name="action_clear_log">Clear</string>

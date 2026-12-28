@@ -22,9 +22,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
@@ -66,6 +70,7 @@ fun TerminalScreen(
     var input by rememberSaveable { mutableStateOf("") }
     var inputFocused by rememberSaveable { mutableStateOf(false) }
     var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
+    var showErrorDetails by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val txLabel = stringResource(R.string.tx_prefix).trim()
@@ -93,36 +98,6 @@ fun TerminalScreen(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-        ) {
-            FilterChip(
-                selected = displayMode == SerialDisplayMode.TEXT,
-                onClick = { displayMode = SerialDisplayMode.TEXT },
-                label = { Text(stringResource(R.string.display_mode_text)) }
-            )
-            FilterChip(
-                selected = displayMode == SerialDisplayMode.HEX,
-                onClick = { displayMode = SerialDisplayMode.HEX },
-                label = { Text(stringResource(R.string.display_mode_hex)) }
-            )
-            Text(
-                text = stringResource(R.string.action_clear_log),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onClearLog)
-            )
-        }
-
-        runtime.lastError?.let { error ->
-            Text(
-                text = stringResource(R.string.serial_error_format, error),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,6 +138,28 @@ fun TerminalScreen(
                     }
                 }
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        ) {
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.TEXT,
+                onClick = { displayMode = SerialDisplayMode.TEXT },
+                label = { Text(stringResource(R.string.display_mode_text)) }
+            )
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.HEX,
+                onClick = { displayMode = SerialDisplayMode.HEX },
+                label = { Text(stringResource(R.string.display_mode_hex)) }
+            )
+            Text(
+                text = stringResource(R.string.action_clear_log),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onClearLog)
+            )
         }
 
         val inputShape = RoundedCornerShape(28.dp)
@@ -223,16 +220,49 @@ fun TerminalScreen(
             }
         }
 
-        Text(
-            text = stringResource(
-                R.string.rx_tx_format,
-                formatBytes(runtime.rxBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes),
-                formatBytes(runtime.txBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes)
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.rx_tx_format,
+                    formatBytes(runtime.rxBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes),
+                    formatBytes(runtime.txBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes)
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            runtime.lastError?.let { error ->
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { showErrorDetails = true }
+                )
+            }
+        }
+    }
+
+    if (showErrorDetails) {
+        runtime.lastError?.let { error ->
+            AlertDialog(
+                onDismissRequest = { showErrorDetails = false },
+                title = { Text(stringResource(R.string.serial_error_details_title)) },
+                text = { Text(error) },
+                confirmButton = {
+                    TextButton(onClick = { showErrorDetails = false }) {
+                        Text(stringResource(R.string.action_confirm))
+                    }
+                }
+            )
+        }
     }
 }
 
