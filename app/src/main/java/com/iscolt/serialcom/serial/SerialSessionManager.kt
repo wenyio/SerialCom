@@ -112,7 +112,7 @@ class SerialSessionManager(
             Log.e(TAG, "send index=$index result=failure message=invalid_payload")
             return
         }
-        Log.d(TAG, "send index=$index mode=$mode bytes=${data.size}")
+        logPayload("send index=$index mode=$mode", data)
         scope.launch {
             val handle = handles[index]?.firstOrNull()
             if (handle == null) {
@@ -188,7 +188,7 @@ class SerialSessionManager(
                         val count = backend.read(sessionHandles[0], buffer)
                         if (count > 0) {
                             val data = buffer.copyOf(count)
-                            Log.d(TAG, "receive index=$index path=${sessionHandles[0].path} bytes=$count")
+                            logPayload("receive index=$index path=${sessionHandles[0].path}", data)
                             update(index) {
                                 it.copy(
                                     rxBytes = it.rxBytes + count,
@@ -241,8 +241,8 @@ class SerialSessionManager(
             if (count > 0) {
                 val data = buffer.copyOf(count)
                 val written = backend.write(target, data)
-                Log.d(TAG, "receive index=$index path=${source.path} bytes=$count forward=true")
-                Log.d(TAG, "send index=$index path=${target.path} bytes=$written forward=true")
+                logPayload("receive index=$index path=${source.path} forward=true", data)
+                logPayload("send index=$index path=${target.path} forward=true", data)
                 update(index) {
                     it.copy(
                         rxBytes = it.rxBytes + count,
@@ -280,8 +280,17 @@ class SerialSessionManager(
         return if (next.size > 500) next.takeLast(500) else next
     }
 
+    private fun logPayload(prefix: String, data: ByteArray) {
+        val hex = data.joinToString(" ") { byte -> "%02X".format(byte.toInt() and 0xFF) }
+        val parts = hex.chunked(PAYLOAD_LOG_CHUNK_LENGTH).ifEmpty { listOf("") }
+        parts.forEachIndexed { index, part ->
+            Log.d(TAG, "$prefix bytes=${data.size} payloadPart=${index + 1}/${parts.size} hex=$part")
+        }
+    }
+
     companion object {
         private const val TAG = "SerialCom.Serial"
+        private const val PAYLOAD_LOG_CHUNK_LENGTH = 768
         val shared: SerialSessionManager by lazy(::SerialSessionManager)
     }
 }
