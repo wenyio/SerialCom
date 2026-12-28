@@ -169,11 +169,14 @@ fun TerminalScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 runtime.messages.forEach { message ->
-                    formatPayloadLines(message, displayMode).forEachIndexed { lineIndex, payload ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = formatMessageLabel(
@@ -182,9 +185,7 @@ fun TerminalScreen(
                                     txLabel = txLabel,
                                     pathDirectionFormat = pathDirectionFormat
                                 ),
-                                modifier = Modifier.width(
-                                    if (message.sourcePath != null || message.targetPath != null) 150.dp else 24.dp
-                                ),
+                                modifier = Modifier.weight(1f),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
@@ -192,23 +193,20 @@ fun TerminalScreen(
                             )
                             if (showTimestamp) {
                                 Text(
-                                    text = if (lineIndex == 0) {
-                                        stringResource(
-                                            R.string.terminal_timestamp_format,
-                                            formatTimestamp(message.timestampMillis, showFullTimestamp)
-                                        )
-                                    } else {
-                                        ""
-                                    },
-                                    modifier = Modifier.width(if (showFullTimestamp) 152.dp else 80.dp),
+                                    text = stringResource(
+                                        R.string.terminal_timestamp_format,
+                                        formatTimestamp(message.timestampMillis, showFullTimestamp)
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
+                        }
+                        formatPayloadLines(message, displayMode).forEach { payload ->
                             Text(
                                 text = payload,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -501,10 +499,9 @@ private fun formatMessageLabel(
     txLabel: String,
     pathDirectionFormat: String
 ): String = when {
-    message.sourcePath != null && message.targetPath != null ->
-        pathDirectionFormat.format("$rxLabel ${message.sourcePath}", message.targetPath)
-    message.sourcePath != null -> "$rxLabel ${message.sourcePath}"
-    message.targetPath != null -> "$txLabel → ${message.targetPath}"
+    message.isTx && message.sourcePath != null && message.targetPath != null ->
+        pathDirectionFormat.format("$txLabel ${message.sourcePath}", message.targetPath)
+    message.isTx && message.targetPath != null -> "$txLabel ${message.targetPath}"
     message.isTx -> txLabel
     else -> rxLabel
 }

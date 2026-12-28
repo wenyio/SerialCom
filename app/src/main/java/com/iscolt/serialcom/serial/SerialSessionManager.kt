@@ -292,7 +292,7 @@ class SerialSessionManager(
                             messages = appendMessage(
                                 it.messages,
                                 data,
-                                isTx = false,
+                                isTx = true,
                                 sourcePath = source.path,
                                 targetPath = target.path
                             )
