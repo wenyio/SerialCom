@@ -280,7 +280,7 @@ fun TerminalScreen(
                             FilterChip(
                                 selected = sendTargetPath == path,
                                 onClick = { sendTargetPath = path },
-                                label = { Text(path) }
+                                label = { Text(path.toCompactEndpointLabel()) }
                             )
                         }
                     }
@@ -543,11 +543,17 @@ private fun formatMessageLabel(
     pathDirectionFormat: String
 ): String = when {
     message.isTx && message.sourcePath != null && message.targetPath != null ->
-        pathDirectionFormat.format("$txLabel ${message.sourcePath}", message.targetPath)
-    message.isTx && message.targetPath != null -> "$txLabel ${message.targetPath}"
+        pathDirectionFormat.format(
+            "$txLabel ${message.sourcePath.toCompactEndpointLabel()}",
+            message.targetPath.toCompactEndpointLabel()
+        )
+    message.isTx && message.targetPath != null ->
+        "$txLabel ${message.targetPath.toCompactEndpointLabel()}"
     message.isTx -> txLabel
     else -> rxLabel
 }
+
+private fun String.toCompactEndpointLabel(): String = substringAfterLast('/')
 
 private fun formatPayloadLines(message: TerminalMessage, mode: SerialDisplayMode): List<String> {
     if (mode == SerialDisplayMode.HEX) {
