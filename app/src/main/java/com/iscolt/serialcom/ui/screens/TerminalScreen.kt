@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -161,13 +162,14 @@ fun TerminalScreen(
                 .weight(1f),
             contentAlignment = Alignment.TopStart
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(logScrollState)
-                    .padding(vertical = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+            SelectionContainer {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(logScrollState)
+                        .padding(vertical = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                 runtime.messages.forEach { message ->
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -209,6 +211,7 @@ fun TerminalScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+                    }
                     }
                 }
             }
