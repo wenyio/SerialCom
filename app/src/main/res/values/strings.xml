@@ -99,6 +99,7 @@
     <string name="field_connection_type">连接类型</string>
     <string name="field_device_path">设备路径</string>
     <string name="field_baud_rate">波特率</string>
+    <string name="field_target_baud_rate">目标波特率</string>
     <string name="default_format_8n1">默认格式 8N1</string>
     <string name="action_create">创建</string>
     <string name="action_cancel">取消</string>

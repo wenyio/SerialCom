@@ -39,6 +39,7 @@ data class NewSessionDraft(
     val devicePath: String,
     val targetPath: String,
     val baudRate: String,
+    val targetBaudRate: String,
     val dataBits: String,
     val parity: String,
     val stopBits: String,
@@ -64,6 +65,7 @@ fun AddSessionSheet(
     var path by remember(defaultPath) { mutableStateOf(defaultPath) }
     var targetPath by remember { mutableStateOf("") }
     var baudRate by remember(defaultBaudRate) { mutableStateOf(defaultBaudRate) }
+    var targetBaudRate by remember(defaultBaudRate) { mutableStateOf(defaultBaudRate) }
     var dataBits by remember(defaultDataBits) { mutableStateOf(defaultDataBits) }
     var parity by remember(defaultParity) { mutableStateOf(defaultParity) }
     var stopBits by remember(defaultStopBits) { mutableStateOf(defaultStopBits) }
@@ -78,6 +80,7 @@ fun AddSessionSheet(
         devicePath = path,
         targetPath = targetPath,
         baudRate = baudRate,
+        targetBaudRate = targetBaudRate,
         dataBits = dataBits,
         parity = parity,
         stopBits = stopBits,
@@ -90,6 +93,7 @@ fun AddSessionSheet(
         onDevicePathChange = { path = it },
         onTargetPathChange = { targetPath = it },
         onBaudRateChange = { baudRate = it },
+        onTargetBaudRateChange = { targetBaudRate = it },
         onDataBitsChange = { dataBits = it },
         onParityChange = { parity = it },
         onStopBitsChange = { stopBits = it },
@@ -99,7 +103,22 @@ fun AddSessionSheet(
         onOpenAfterCreateChange = { openAfterCreate = it },
         onDismiss = onDismiss,
         onPrimaryAction = {
-            onCreate(NewSessionDraft(kind, path, targetPath, baudRate, dataBits, parity, stopBits, flowControl, lineEnding, autoReconnect, openAfterCreate))
+            onCreate(
+                NewSessionDraft(
+                    kind = kind,
+                    devicePath = path,
+                    targetPath = targetPath,
+                    baudRate = baudRate,
+                    targetBaudRate = targetBaudRate,
+                    dataBits = dataBits,
+                    parity = parity,
+                    stopBits = stopBits,
+                    flowControl = flowControl,
+                    lineEnding = lineEnding,
+                    autoReconnect = autoReconnect,
+                    openAfterCreate = openAfterCreate
+                )
+            )
             onDismiss()
         }
     )
@@ -112,6 +131,7 @@ fun ConnectionFormSheet(
     devicePath: String,
     targetPath: String,
     baudRate: String,
+    targetBaudRate: String = baudRate,
     dataBits: String,
     parity: String,
     stopBits: String,
@@ -124,6 +144,7 @@ fun ConnectionFormSheet(
     onDevicePathChange: (String) -> Unit,
     onTargetPathChange: (String) -> Unit,
     onBaudRateChange: (String) -> Unit,
+    onTargetBaudRateChange: (String) -> Unit = {},
     onDataBitsChange: (String) -> Unit,
     onParityChange: (String) -> Unit,
     onStopBitsChange: (String) -> Unit,
@@ -199,17 +220,23 @@ fun ConnectionFormSheet(
                         selectedPath = devicePath,
                         onSelected = onDevicePathChange
                     )
+                    BaudRatePicker(
+                        label = stringResource(R.string.field_baud_rate),
+                        selectedRate = baudRate,
+                        onSelected = onBaudRateChange
+                    )
                     if (kind == SessionKind.Forward) {
                         DevicePathPicker(
                             label = stringResource(R.string.field_target_device_path),
                             selectedPath = targetPath,
                             onSelected = onTargetPathChange
                         )
+                        BaudRatePicker(
+                            label = stringResource(R.string.field_target_baud_rate),
+                            selectedRate = targetBaudRate,
+                            onSelected = onTargetBaudRateChange
+                        )
                     }
-                    BaudRatePicker(
-                        selectedRate = baudRate,
-                        onSelected = onBaudRateChange
-                    )
                     SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
                 }
             } else {

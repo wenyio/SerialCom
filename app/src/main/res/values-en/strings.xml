@@ -74,6 +74,7 @@
     <string name="field_connection_type">Connection type</string>
     <string name="field_device_path">Device path</string>
     <string name="field_baud_rate">Baud rate</string>
+    <string name="field_target_baud_rate">Target baud rate</string>
     <string name="default_format_8n1">Default format 8N1</string>
     <string name="action_create">Create</string>
     <string name="action_cancel">Cancel</string>

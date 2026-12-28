@@ -69,7 +69,10 @@ fun DevicePathPicker(
 
     if (chooserVisible) {
         androidx.compose.material3.ModalBottomSheet(
-            onDismissRequest = { chooserVisible = false }
+            onDismissRequest = { chooserVisible = false },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             DevicePathSelectionSheet(
                 label = label,
@@ -163,6 +166,7 @@ private fun DevicePathSelectionSheet(
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BaudRatePicker(
+    label: String,
     selectedRate: String,
     onSelected: (String) -> Unit
 ) {
@@ -178,7 +182,7 @@ fun BaudRatePicker(
             value = selectedRate,
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringResource(R.string.field_baud_rate)) },
+            label = { Text(label) },
             trailingIcon = {
                 androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = chooserVisible)
             },
@@ -194,9 +198,13 @@ fun BaudRatePicker(
 
     if (chooserVisible) {
         androidx.compose.material3.ModalBottomSheet(
-            onDismissRequest = { chooserVisible = false }
+            onDismissRequest = { chooserVisible = false },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(
+                skipPartiallyExpanded = true
+            )
         ) {
             BaudRateSelectionSheet(
+                label = label,
                 selectedRate = selectedRate,
                 commonRates = commonRates,
                 onDismiss = { chooserVisible = false },
@@ -211,6 +219,7 @@ fun BaudRatePicker(
 
 @Composable
 private fun BaudRateSelectionSheet(
+    label: String,
     selectedRate: String,
     commonRates: List<String>,
     onDismiss: () -> Unit,
@@ -231,7 +240,7 @@ private fun BaudRateSelectionSheet(
         OutlinedTextField(
             value = draftRate,
             onValueChange = { draftRate = it.filter(Char::isDigit) },
-            label = { Text(stringResource(R.string.field_baud_rate)) },
+            label = { Text(label) },
             placeholder = { Text(stringResource(R.string.baud_rate_input_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
@@ -436,8 +445,22 @@ private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean
     }
 }
 
+@Preview(showBackground = true)
+@Composable
+private fun DevicePathPickerPreview() {
+    DevicePathPicker(
+        label = stringResource(R.string.field_device_path),
+        selectedPath = stringResource(R.string.path_tty_s1),
+        onSelected = {}
+    )
+}
 
-
-
-
-
+@Preview(showBackground = true)
+@Composable
+private fun BaudRatePickerPreview() {
+    BaudRatePicker(
+        label = stringResource(R.string.field_baud_rate),
+        selectedRate = stringResource(R.string.baud_rate_115200),
+        onSelected = {}
+    )
+}

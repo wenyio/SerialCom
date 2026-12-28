@@ -65,6 +65,7 @@ import androidx.compose.ui.zIndex
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.AppScreen
 import com.iscolt.serialcom.model.SheetType
+import com.iscolt.serialcom.model.SessionKind
 import com.iscolt.serialcom.model.previewSessions
 import com.iscolt.serialcom.ui.components.AppDrawerItem
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
@@ -95,19 +96,32 @@ fun SerialComApp() {
     val drawerAnimation = remember { Animatable(0f) }
     var drawerOffsetPx by remember { mutableFloatStateOf(0f) }
     val selectedSession = previewSessions[selectedSessionIndex]
+    val defaultBaudRate = stringResource(
+        if (selectedSession.configResId == R.string.config_921600_8n1) {
+            R.string.baud_rate_921600
+        } else {
+            R.string.baud_rate_115200
+        }
+    )
     val selectedSettings = sessionSettings[selectedSessionIndex] ?: SessionSerialSettings(
-        devicePath = stringResource(selectedSession.subtitleResId),
-        baudRate = stringResource(
-            if (selectedSession.configResId == R.string.config_921600_8n1) {
-                R.string.baud_rate_921600
+        devicePath = stringResource(
+            if (selectedSession.kind == SessionKind.Forward) {
+                R.string.path_tty_gs0
             } else {
-                R.string.baud_rate_115200
+                selectedSession.subtitleResId
             }
         ),
+        baudRate = defaultBaudRate,
         dataBits = stringResource(R.string.data_bits_8),
         parity = stringResource(R.string.parity_none),
         stopBits = stringResource(R.string.stop_bits_1),
-        flowControl = stringResource(R.string.flow_control_none)
+        flowControl = stringResource(R.string.flow_control_none),
+        targetPath = if (selectedSession.kind == SessionKind.Forward) {
+            stringResource(R.string.path_tty_s1)
+        } else {
+            ""
+        },
+        targetBaudRate = defaultBaudRate
     )
     fun dismissInput() {
         dismissFocusAndKeyboard(focusManager, keyboardController, view)
