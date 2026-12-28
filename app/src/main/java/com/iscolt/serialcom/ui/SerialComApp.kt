@@ -1,5 +1,6 @@
 package com.iscolt.serialcom.ui
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -66,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.data.AppSettingsStore
+import com.iscolt.serialcom.data.AppLanguage
+import com.iscolt.serialcom.data.AppLocale
 import com.iscolt.serialcom.data.SessionSettingsStore
 import com.iscolt.serialcom.model.AppScreen
 import com.iscolt.serialcom.model.SheetType
@@ -171,6 +174,7 @@ fun SerialComApp() {
     }
     var showTimestamp by rememberSaveable { mutableStateOf(appSettingsStore.loadShowTimestamp()) }
     var showFullTimestamp by rememberSaveable { mutableStateOf(appSettingsStore.loadShowFullTimestamp()) }
+    var appLanguage by rememberSaveable { mutableStateOf(appSettingsStore.loadLanguage()) }
     var commonBaudRates by remember(context) {
         mutableStateOf(appSettingsStore.loadCommonBaudRates(defaultCommonBaudRates))
     }
@@ -318,6 +322,13 @@ fun SerialComApp() {
                     onShowFullTimestampChange = {
                         showFullTimestamp = it
                         appSettingsStore.saveShowFullTimestamp(it)
+                    },
+                    appLanguage = appLanguage,
+                    onAppLanguageChange = {
+                        appLanguage = it
+                        appSettingsStore.saveLanguage(it)
+                        AppLocale.apply(context, it)
+                        (context as? Activity)?.recreate()
                     },
                     commonBaudRates = commonBaudRates,
                     onCommonBaudRatesChange = {

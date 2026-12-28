@@ -7,6 +7,14 @@ class AppSettingsStore(context: Context) {
 
     fun loadShowTimestamp(): Boolean = preferences.getBoolean(KEY_SHOW_TIMESTAMP, false)
 
+    fun loadLanguage(): AppLanguage = AppLanguage.fromStoredValue(
+        preferences.getString(KEY_LANGUAGE, null)
+    )
+
+    fun saveLanguage(language: AppLanguage) {
+        preferences.edit().putString(KEY_LANGUAGE, language.storedValue).apply()
+    }
+
     fun saveShowTimestamp(value: Boolean) {
         preferences.edit().putBoolean(KEY_SHOW_TIMESTAMP, value).apply()
     }
@@ -43,6 +51,7 @@ class AppSettingsStore(context: Context) {
         private const val KEY_SHOW_TIMESTAMP = "show_timestamp"
         private const val KEY_SHOW_FULL_TIMESTAMP = "show_full_timestamp"
         private const val KEY_COMMON_BAUD_RATES = "common_baud_rates"
+        private const val KEY_LANGUAGE = "language"
         private const val BAUD_RATE_SEPARATOR = ","
     }
 }

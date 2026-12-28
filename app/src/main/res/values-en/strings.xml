@@ -63,6 +63,11 @@
     <string name="device_unused">Unused</string>
     <string name="device_in_use">In use</string>
     <string name="general_settings">General settings</string>
+    <string name="setting_language">App language</string>
+    <string name="language_picker_title">Choose app language</string>
+    <string name="language_system">System default</string>
+    <string name="language_chinese">中文</string>
+    <string name="language_english">English</string>
     <string name="setting_default_display">Default display</string>
     <string name="setting_text">Text</string>
     <string name="setting_default_log">Default log</string>

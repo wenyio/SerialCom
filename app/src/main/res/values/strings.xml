@@ -94,6 +94,11 @@
     <string name="device_unused">未使用</string>
     <string name="device_in_use">已占用</string>
     <string name="general_settings">通用设置</string>
+    <string name="setting_language">应用语言</string>
+    <string name="language_picker_title">选择应用语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_chinese">中文</string>
+    <string name="language_english">English</string>
     <string name="setting_default_display">默认显示</string>
     <string name="setting_text">文本</string>
     <string name="setting_default_log">默认日志</string>

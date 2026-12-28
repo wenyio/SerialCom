@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
+import com.iscolt.serialcom.data.AppLanguage
 import com.iscolt.serialcom.ui.components.SettingSwitchCard
 
 
@@ -85,6 +86,8 @@ fun SettingsPage(
     onShowTimestampChange: (Boolean) -> Unit,
     showFullTimestamp: Boolean,
     onShowFullTimestampChange: (Boolean) -> Unit,
+    appLanguage: AppLanguage,
+    onAppLanguageChange: (AppLanguage) -> Unit,
     commonBaudRates: List<String>,
     onCommonBaudRatesChange: (List<String>) -> Unit
 ) {
@@ -113,6 +116,8 @@ fun SettingsPage(
                 onShowTimestampChange = onShowTimestampChange,
                 showFullTimestamp = showFullTimestamp,
                 onShowFullTimestampChange = onShowFullTimestampChange,
+                appLanguage = appLanguage,
+                onAppLanguageChange = onAppLanguageChange,
                 commonBaudRates = commonBaudRates,
                 onCommonBaudRatesChange = onCommonBaudRatesChange
             )
@@ -129,6 +134,8 @@ private fun SettingsPagePreview() {
         onShowTimestampChange = {},
         showFullTimestamp = false,
         onShowFullTimestampChange = {},
+        appLanguage = AppLanguage.SYSTEM,
+        onAppLanguageChange = {},
         commonBaudRates = listOf(
             stringResource(R.string.baud_rate_9600),
             stringResource(R.string.baud_rate_115200)
@@ -144,15 +151,51 @@ fun SettingsScreen(
     onShowTimestampChange: (Boolean) -> Unit,
     showFullTimestamp: Boolean,
     onShowFullTimestampChange: (Boolean) -> Unit,
+    appLanguage: AppLanguage,
+    onAppLanguageChange: (AppLanguage) -> Unit,
     commonBaudRates: List<String>,
     onCommonBaudRatesChange: (List<String>) -> Unit
 ) {
     var showBaudRateDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        item {
+            Text(
+                stringResource(R.string.general_settings),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showLanguageDialog = true },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        stringResource(R.string.setting_language),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        stringResource(
+                            when (appLanguage) {
+                                AppLanguage.SYSTEM -> R.string.language_system
+                                AppLanguage.CHINESE -> R.string.language_chinese
+                                AppLanguage.ENGLISH -> R.string.language_english
+                            }
+                        ),
+                        modifier = Modifier.padding(top = 6.dp),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
         item {
             Text(
                 stringResource(R.string.settings_section_terminal),
@@ -220,6 +263,77 @@ fun SettingsScreen(
                 onDismiss = { showBaudRateDialog = false }
             )
         }
+    }
+    if (showLanguageDialog) {
+        ModalBottomSheet(
+            onDismissRequest = { showLanguageDialog = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            LanguageSheet(
+                selectedLanguage = appLanguage,
+                onLanguageSelected = {
+                    showLanguageDialog = false
+                    onAppLanguageChange(it)
+                },
+                onDismiss = { showLanguageDialog = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanguageSheet(
+    selectedLanguage: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            stringResource(R.string.language_picker_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+        listOf(
+            AppLanguage.SYSTEM to R.string.language_system,
+            AppLanguage.CHINESE to R.string.language_chinese,
+            AppLanguage.ENGLISH to R.string.language_english
+        ).forEach { (language, labelRes) ->
+            SettingLanguageOption(
+                label = stringResource(labelRes),
+                selected = language == selectedLanguage,
+                onClick = { onLanguageSelected(language) }
+            )
+        }
+        OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_cancel))
+        }
+    }
+}
+
+@Composable
+private fun SettingLanguageOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        )
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(16.dp),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        )
     }
 }
 
@@ -311,6 +425,8 @@ private fun SettingsScreenPreview() {
         onShowTimestampChange = {},
         showFullTimestamp = false,
         onShowFullTimestampChange = {},
+        appLanguage = AppLanguage.SYSTEM,
+        onAppLanguageChange = {},
         commonBaudRates = listOf(
             stringResource(R.string.baud_rate_9600),
             stringResource(R.string.baud_rate_115200),
