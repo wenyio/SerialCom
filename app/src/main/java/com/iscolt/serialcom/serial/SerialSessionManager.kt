@@ -186,11 +186,16 @@ class SerialSessionManager(
 
     fun remove(index: Int) {
         val lock = operationLocks.computeIfAbsent(index) { Any() }
+        closingIndices.add(index)
         scope.launch {
             synchronized(lock) {
-                jobs.remove(index)?.cancel()
-                releaseResources(index)
-                _states.value = _states.value - index
+                try {
+                    jobs.remove(index)?.cancel()
+                    releaseResources(index)
+                    _states.value = _states.value - index
+                } finally {
+                    closingIndices.remove(index)
+                }
             }
         }
     }
