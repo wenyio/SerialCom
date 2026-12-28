@@ -103,7 +103,7 @@ fun TerminalScreen(
             .clearFocusAndHideKeyboardOnTap()
             .padding(horizontal = if (expanded) 24.dp else 16.dp, vertical = 12.dp)
             .imePadding(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
@@ -114,17 +114,18 @@ fun TerminalScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 runtime.messages.forEach { message ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = if (message.isTx) txLabel else rxLabel,
-                            modifier = Modifier.width(20.dp),
+                            modifier = Modifier.width(24.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -134,13 +135,15 @@ fun TerminalScreen(
                                     R.string.terminal_timestamp_format,
                                     formatTimestamp(message.timestampMillis, showFullTimestamp)
                                 ),
+                                modifier = Modifier.width(if (showFullTimestamp) 152.dp else 80.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                         Text(
                             text = formatPayload(message, displayMode),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
