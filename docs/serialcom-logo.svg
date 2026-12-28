@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-labelledby="title desc">
+  <title id="title">SerialCom logo</title>
+  <desc id="desc">Two serial ports connected by bidirectional data arrows.</desc>
+  <rect width="108" height="108" rx="22" fill="#000000"/>
+  <g transform="translate(15.12 15.12) scale(0.72)">
+    <g fill="#FFFFFF">
+      <rect x="20" y="29" width="24" height="52" rx="6"/>
+      <rect x="64" y="29" width="24" height="52" rx="6"/>
+    </g>
+    <g fill="#000000">
+      <path d="M27 40h13v5H27zm0 11h13v5H27zm0 11h13v5H27z"/>
+      <path d="M68 40h13v5H68zm0 11h13v5H68zm0 11h13v5H68z"/>
+    </g>
+    <g fill="#FFFFFF">
+      <path d="M45 48h12v-3l6 6-6 6v-3H45z"/>
+      <path d="M63 60H51v-3l-6 6 6 6v-3h12z"/>
+    </g>
+  </g>
+</svg>

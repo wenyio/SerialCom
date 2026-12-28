@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val projectVersionName = "0.1.0"
+val versionParts = projectVersionName.substringBefore('-').substringBefore('+').split('.').map(String::toInt)
+val projectVersionCode = versionParts[0] * 1_000_000 + versionParts[1] * 1_000 + versionParts[2]
+
 android {
     namespace = "com.iscolt.serialcom"
     compileSdk {
@@ -13,8 +17,8 @@ android {
         applicationId = "com.iscolt.serialcom"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = projectVersionCode
+        versionName = projectVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
