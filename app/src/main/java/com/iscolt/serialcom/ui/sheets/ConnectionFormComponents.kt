@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -179,14 +180,11 @@ private fun DevicePathSelectionSheet(
 fun BaudRatePicker(
     label: String,
     selectedRate: String,
-    onSelected: (String) -> Unit
+    commonRates: List<String>,
+    onSelected: (String) -> Unit,
+    onRemember: (String) -> Unit = {}
 ) {
     var chooserVisible by remember { mutableStateOf(false) }
-    val commonRates = listOf(
-        stringResource(R.string.baud_rate_9600),
-        stringResource(R.string.baud_rate_115200),
-        stringResource(R.string.baud_rate_921600)
-    )
 
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -219,8 +217,11 @@ fun BaudRatePicker(
                 selectedRate = selectedRate,
                 commonRates = commonRates,
                 onDismiss = { chooserVisible = false },
-                onConfirm = { rate ->
+                onConfirm = { rate, rememberRate ->
                     onSelected(rate)
+                    if (rememberRate) {
+                        onRemember(rate)
+                    }
                     chooserVisible = false
                 }
             )
@@ -234,9 +235,14 @@ private fun BaudRateSelectionSheet(
     selectedRate: String,
     commonRates: List<String>,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    onConfirm: (String, Boolean) -> Unit
 ) {
     var draftRate by remember(selectedRate) { mutableStateOf(selectedRate) }
+    var rememberNewRate by remember(selectedRate) { mutableStateOf(false) }
+    val normalizedDraftRate = draftRate.toLongOrNull()
+        ?.takeIf { it in 1..Int.MAX_VALUE }
+        ?.toString()
+    val canRemember = normalizedDraftRate != null && normalizedDraftRate !in commonRates
 
     Column(
         modifier = Modifier
@@ -257,33 +263,47 @@ private fun BaudRateSelectionSheet(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        Text(
-            stringResource(R.string.common_baud_rates),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            commonRates.forEach { rate ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { draftRate = rate },
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (rate == draftRate) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        if (commonRates.isNotEmpty()) {
+            Text(
+                stringResource(R.string.common_baud_rates),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                commonRates.forEach { rate ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { draftRate = rate },
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (rate == draftRate) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        }
+                    ) {
+                        Text(
+                            rate,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                ) {
-                    Text(
-                        rate,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
                 }
+            }
+        }
+        if (canRemember) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = rememberNewRate,
+                    onCheckedChange = { rememberNewRate = it }
+                )
+                Text(stringResource(R.string.remember_baud_rate))
             }
         }
         Row(
@@ -291,9 +311,13 @@ private fun BaudRateSelectionSheet(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             androidx.compose.material3.Button(
-                onClick = { onConfirm(draftRate) },
+                onClick = {
+                    normalizedDraftRate?.let {
+                        onConfirm(it, rememberNewRate && canRemember)
+                    }
+                },
                 modifier = Modifier.weight(1f),
-                enabled = draftRate.isNotBlank()
+                enabled = normalizedDraftRate != null
             ) {
                 Text(stringResource(R.string.action_confirm))
             }
@@ -473,6 +497,11 @@ private fun BaudRatePickerPreview() {
     BaudRatePicker(
         label = stringResource(R.string.field_baud_rate),
         selectedRate = stringResource(R.string.baud_rate_115200),
+        commonRates = listOf(
+            stringResource(R.string.baud_rate_9600),
+            stringResource(R.string.baud_rate_115200),
+            stringResource(R.string.baud_rate_921600)
+        ),
         onSelected = {}
     )
 }

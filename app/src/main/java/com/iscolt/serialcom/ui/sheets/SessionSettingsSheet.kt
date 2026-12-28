@@ -31,7 +31,9 @@ fun SessionSettingsSheet(
     session: SessionItem,
     initialSettings: SessionSerialSettings,
     onDismiss: () -> Unit,
-    onSave: (SessionSerialSettings) -> Unit
+    onSave: (SessionSerialSettings) -> Unit,
+    commonBaudRates: List<String> = emptyList(),
+    onRememberBaudRate: (String) -> Unit = {}
 ) {
     val defaultLineEnding = stringResource(R.string.line_ending_none)
     var devicePath by remember(initialSettings) { mutableStateOf(initialSettings.devicePath) }
@@ -71,6 +73,8 @@ fun SessionSettingsSheet(
         onTargetPathChange = { targetPath = it },
         onBaudRateChange = { baudRate = it },
         onTargetBaudRateChange = { targetBaudRate = it },
+        commonBaudRates = commonBaudRates,
+        onRememberBaudRate = onRememberBaudRate,
         onDataBitsChange = { dataBits = it },
         onParityChange = { parity = it },
         onStopBitsChange = { stopBits = it },
@@ -114,6 +118,11 @@ private fun SessionSettingsSheetPreview() {
             flowControl = stringResource(R.string.flow_control_none)
         ),
         onDismiss = {},
-        onSave = {}
+        onSave = {},
+        commonBaudRates = listOf(
+            stringResource(R.string.baud_rate_9600),
+            stringResource(R.string.baud_rate_115200),
+            stringResource(R.string.baud_rate_921600)
+        )
     )
 }

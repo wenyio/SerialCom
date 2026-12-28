@@ -111,6 +111,11 @@ fun SerialComApp() {
     val parityNoneSymbol = stringResource(R.string.parity_symbol_none)
     val parityEvenSymbol = stringResource(R.string.parity_symbol_even)
     val parityOddSymbol = stringResource(R.string.parity_symbol_odd)
+    val defaultCommonBaudRates = listOf(
+        stringResource(R.string.baud_rate_9600),
+        stringResource(R.string.baud_rate_115200),
+        stringResource(R.string.baud_rate_921600)
+    )
     val storedRecords = remember(context) { settingsStore.loadSessionRecords() }
 
     var screen by rememberSaveable { mutableStateOf(AppScreen.Sessions) }
@@ -166,6 +171,9 @@ fun SerialComApp() {
     }
     var showTimestamp by rememberSaveable { mutableStateOf(appSettingsStore.loadShowTimestamp()) }
     var showFullTimestamp by rememberSaveable { mutableStateOf(appSettingsStore.loadShowFullTimestamp()) }
+    var commonBaudRates by remember(context) {
+        mutableStateOf(appSettingsStore.loadCommonBaudRates(defaultCommonBaudRates))
+    }
     val scope = rememberCoroutineScope()
     val serialManager = remember { SerialSessionManager.shared }
     val runtimeStates by serialManager.states.collectAsState()
@@ -417,6 +425,10 @@ fun SerialComApp() {
                             onShowFullTimestampChange = {
                                 showFullTimestamp = it
                                 appSettingsStore.saveShowFullTimestamp(it)
+                            },
+                            commonBaudRates = commonBaudRates,
+                            onCommonBaudRatesChange = {
+                                commonBaudRates = appSettingsStore.saveCommonBaudRates(it)
                             }
                         )
                     }
@@ -529,6 +541,10 @@ fun SerialComApp() {
         ) {
             AddSessionSheet(
                 onDismiss = { sheet = SheetType.None },
+                commonBaudRates = commonBaudRates,
+                onRememberBaudRate = { rate ->
+                    commonBaudRates = appSettingsStore.saveCommonBaudRates(commonBaudRates + rate)
+                },
                 onCreate = { draft ->
                     val nextIndex = (sessions.maxOfOrNull { it.storageIndex } ?: -1) + 1
                     val newSettings = SessionSerialSettings(
@@ -575,6 +591,10 @@ fun SerialComApp() {
                 session = selectedSession,
                 initialSettings = selectedSettings,
                 onDismiss = { sheet = SheetType.None },
+                commonBaudRates = commonBaudRates,
+                onRememberBaudRate = { rate ->
+                    commonBaudRates = appSettingsStore.saveCommonBaudRates(commonBaudRates + rate)
+                },
                 onSave = { settings ->
                     sessionSettings = sessionSettings + (activeSessionIndex to settings)
                     sessions = sessions.map { entry ->

@@ -54,7 +54,9 @@ data class NewSessionDraft(
 @Composable
 fun AddSessionSheet(
     onDismiss: () -> Unit,
-    onCreate: (NewSessionDraft) -> Unit = {}
+    onCreate: (NewSessionDraft) -> Unit = {},
+    commonBaudRates: List<String> = emptyList(),
+    onRememberBaudRate: (String) -> Unit = {}
 ) {
     val defaultPath = stringResource(R.string.default_device_path)
     val defaultBaudRate = stringResource(R.string.default_baud_rate)
@@ -99,6 +101,8 @@ fun AddSessionSheet(
         onTargetPathChange = { targetPath = it },
         onBaudRateChange = { baudRate = it },
         onTargetBaudRateChange = { targetBaudRate = it },
+        commonBaudRates = commonBaudRates,
+        onRememberBaudRate = onRememberBaudRate,
         onDataBitsChange = { dataBits = it },
         onParityChange = { parity = it },
         onStopBitsChange = { stopBits = it },
@@ -152,6 +156,8 @@ fun ConnectionFormSheet(
     onTargetPathChange: (String) -> Unit,
     onBaudRateChange: (String) -> Unit,
     onTargetBaudRateChange: (String) -> Unit = {},
+    commonBaudRates: List<String> = emptyList(),
+    onRememberBaudRate: (String) -> Unit = {},
     onDataBitsChange: (String) -> Unit,
     onParityChange: (String) -> Unit,
     onStopBitsChange: (String) -> Unit,
@@ -231,7 +237,9 @@ fun ConnectionFormSheet(
                     BaudRatePicker(
                         label = stringResource(R.string.field_baud_rate),
                         selectedRate = baudRate,
-                        onSelected = onBaudRateChange
+                        commonRates = commonBaudRates,
+                        onSelected = onBaudRateChange,
+                        onRemember = onRememberBaudRate
                     )
                     if (kind == SessionKind.Forward) {
                         DevicePathPicker(
@@ -242,7 +250,9 @@ fun ConnectionFormSheet(
                         BaudRatePicker(
                             label = stringResource(R.string.field_target_baud_rate),
                             selectedRate = targetBaudRate,
-                            onSelected = onTargetBaudRateChange
+                            commonRates = commonBaudRates,
+                            onSelected = onTargetBaudRateChange,
+                            onRemember = onRememberBaudRate
                         )
                         val bidirectionalLabel = stringResource(R.string.forward_direction_bidirectional)
                         val primaryToSecondaryLabel = stringResource(R.string.forward_direction_primary_to_secondary)
@@ -310,7 +320,14 @@ fun ConnectionFormSheet(
 @Preview(showBackground = true)
 @Composable
 private fun AddSessionSheetPreview() {
-    AddSessionSheet(onDismiss = {})
+    AddSessionSheet(
+        onDismiss = {},
+        commonBaudRates = listOf(
+            stringResource(R.string.baud_rate_9600),
+            stringResource(R.string.baud_rate_115200),
+            stringResource(R.string.baud_rate_921600)
+        )
+    )
 }
 
 

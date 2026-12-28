@@ -4,12 +4,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,8 +74,11 @@ fun SettingsScreen(
     showTimestamp: Boolean,
     onShowTimestampChange: (Boolean) -> Unit,
     showFullTimestamp: Boolean,
-    onShowFullTimestampChange: (Boolean) -> Unit
+    onShowFullTimestampChange: (Boolean) -> Unit,
+    commonBaudRates: List<String>,
+    onCommonBaudRatesChange: (List<String>) -> Unit
 ) {
+    var showBaudRateDialog by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -88,7 +106,109 @@ fun SettingsScreen(
                 enabled = showTimestamp
             )
         }
+        item {
+            Text(
+                stringResource(R.string.settings_section_serial),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showBaudRateDialog = true },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        stringResource(R.string.setting_common_baud_rates),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        if (commonBaudRates.isEmpty()) {
+                            stringResource(R.string.no_common_baud_rates)
+                        } else {
+                            commonBaudRates.joinToString(", ")
+                        },
+                        modifier = Modifier.padding(top = 6.dp),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
     }
+
+    if (showBaudRateDialog) {
+        CommonBaudRatesDialog(
+            rates = commonBaudRates,
+            onRatesChange = onCommonBaudRatesChange,
+            onDismiss = { showBaudRateDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun CommonBaudRatesDialog(
+    rates: List<String>,
+    onRatesChange: (List<String>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var draftRate by remember { mutableStateOf("") }
+    val normalizedDraftRate = draftRate.toLongOrNull()
+        ?.takeIf { it in 1..Int.MAX_VALUE }
+        ?.toString()
+    val canAdd = normalizedDraftRate != null && normalizedDraftRate !in rates
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.common_baud_rates)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rates.forEach { rate ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(rate)
+                        TextButton(onClick = { onRatesChange(rates - rate) }) {
+                            Text(stringResource(R.string.action_delete))
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = draftRate,
+                    onValueChange = { draftRate = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.add_baud_rate)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(
+                    onClick = {
+                        if (canAdd) {
+                            onRatesChange(rates + normalizedDraftRate!!)
+                            draftRate = ""
+                        }
+                    },
+                    enabled = canAdd
+                ) {
+                    Text(stringResource(R.string.action_add))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        }
+    )
 }
 
 
@@ -99,6 +219,12 @@ private fun SettingsScreenPreview() {
         showTimestamp = false,
         onShowTimestampChange = {},
         showFullTimestamp = false,
-        onShowFullTimestampChange = {}
+        onShowFullTimestampChange = {},
+        commonBaudRates = listOf(
+            stringResource(R.string.baud_rate_9600),
+            stringResource(R.string.baud_rate_115200),
+            stringResource(R.string.baud_rate_921600)
+        ),
+        onCommonBaudRatesChange = {}
     )
 }

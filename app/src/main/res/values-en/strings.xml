@@ -96,6 +96,10 @@
     <string name="baud_rate_picker_title">Select baud rate</string>
     <string name="baud_rate_input_hint">Enter baud rate, for example 460800</string>
     <string name="common_baud_rates">Common baud rates</string>
+    <string name="setting_common_baud_rates">Common baud rates</string>
+    <string name="add_baud_rate">Add baud rate</string>
+    <string name="remember_baud_rate">Remember this baud rate</string>
+    <string name="no_common_baud_rates">No common baud rates</string>
     <string name="data_bits_7">7</string>
     <string name="data_bits_8">8</string>
     <string name="parity_none">None</string>

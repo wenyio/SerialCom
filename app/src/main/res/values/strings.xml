@@ -41,6 +41,10 @@
     <string name="baud_rate_picker_title">选择波特率</string>
     <string name="baud_rate_input_hint">输入波特率，例如 460800</string>
     <string name="common_baud_rates">常用波特率</string>
+    <string name="setting_common_baud_rates">常用波特率</string>
+    <string name="add_baud_rate">添加波特率</string>
+    <string name="remember_baud_rate">记住此波特率</string>
+    <string name="no_common_baud_rates">暂无常用波特率</string>
     <string name="field_data_bits">数据位</string>
     <string name="data_bits_7">7</string>
     <string name="data_bits_8">8</string>

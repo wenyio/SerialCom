@@ -17,9 +17,32 @@ class AppSettingsStore(context: Context) {
         preferences.edit().putBoolean(KEY_SHOW_FULL_TIMESTAMP, value).apply()
     }
 
+    fun loadCommonBaudRates(defaults: List<String>): List<String> {
+        val stored = preferences.getString(KEY_COMMON_BAUD_RATES, null) ?: return normalizeBaudRates(defaults)
+        return normalizeBaudRates(stored.split(BAUD_RATE_SEPARATOR))
+    }
+
+    fun saveCommonBaudRates(rates: List<String>): List<String> {
+        val normalized = normalizeBaudRates(rates)
+        preferences.edit()
+            .putString(KEY_COMMON_BAUD_RATES, normalized.joinToString(BAUD_RATE_SEPARATOR))
+            .apply()
+        return normalized
+    }
+
+    private fun normalizeBaudRates(rates: List<String>): List<String> = rates
+        .mapNotNull { rate ->
+            rate.trim().toLongOrNull()
+                ?.takeIf { it in 1..Int.MAX_VALUE }
+                ?.toString()
+        }
+        .distinct()
+
     companion object {
         private const val PREFERENCES_NAME = "serialcom_settings"
         private const val KEY_SHOW_TIMESTAMP = "show_timestamp"
         private const val KEY_SHOW_FULL_TIMESTAMP = "show_full_timestamp"
+        private const val KEY_COMMON_BAUD_RATES = "common_baud_rates"
+        private const val BAUD_RATE_SEPARATOR = ","
     }
 }
