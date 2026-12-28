@@ -82,6 +82,7 @@ fun TerminalScreen(
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var inputFocused by rememberSaveable { mutableStateOf(false) }
+    var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
     var sendMode by rememberSaveable { mutableStateOf(SerialSendMode.TEXT) }
     var inputError by rememberSaveable { mutableStateOf(false) }
     var showAccessDetails by rememberSaveable { mutableStateOf(false) }
@@ -124,6 +125,28 @@ fun TerminalScreen(
             .imePadding(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        ) {
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.TEXT,
+                onClick = { displayMode = SerialDisplayMode.TEXT },
+                label = { Text(stringResource(R.string.display_mode_text)) }
+            )
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.HEX,
+                onClick = { displayMode = SerialDisplayMode.HEX },
+                label = { Text(stringResource(R.string.display_mode_hex)) }
+            )
+            Text(
+                text = stringResource(R.string.action_clear_log),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onClearLog)
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -138,7 +161,7 @@ fun TerminalScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 runtime.messages.forEach { message ->
-                    formatPayloadLines(message, SerialDisplayMode.TEXT).forEachIndexed { lineIndex, payload ->
+                    formatPayloadLines(message, displayMode).forEachIndexed { lineIndex, payload ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
@@ -198,11 +221,6 @@ fun TerminalScreen(
                         inputError = false
                     },
                     label = { Text(stringResource(R.string.display_mode_hex)) }
-                )
-                Text(
-                    text = stringResource(R.string.action_clear_log),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = onClearLog)
                 )
             }
             Row(
