@@ -47,6 +47,8 @@
     <string name="detail_runtime_status">Runtime status</string>
     <string name="recent_data">Recent data</string>
     <string name="terminal_input_hint">Data to send</string>
+    <string name="terminal_hex_input_hint">Enter HEX bytes, for example 32 34</string>
+    <string name="hex_input_invalid">Invalid HEX format. Enter two-digit hexadecimal bytes.</string>
     <string name="terminal_timestamp_format">[%1$s]</string>
     <string name="settings_tab_basic">Basic settings</string>
     <string name="settings_tab_advanced">More settings</string>

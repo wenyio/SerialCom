@@ -27,6 +27,11 @@ enum class SerialDisplayMode {
     HEX
 }
 
+enum class SerialSendMode {
+    TEXT,
+    HEX
+}
+
 enum class ForwardDirection {
     BIDIRECTIONAL,
     PRIMARY_TO_SECONDARY,

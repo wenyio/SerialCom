@@ -89,7 +89,21 @@ class SerialSessionManager(
     }
 
     fun sendText(index: Int, text: String, lineEnding: String = "") {
-        if (text.isEmpty()) return
+        send(index, text, SerialSendMode.TEXT, lineEnding)
+    }
+
+    fun send(
+        index: Int,
+        input: String,
+        mode: SerialSendMode = SerialSendMode.TEXT,
+        lineEnding: String = ""
+    ) {
+        if (input.isEmpty()) return
+        val data = try {
+            encodeSendPayload(input, mode, lineEnding)
+        } catch (_: IllegalArgumentException) {
+            return
+        }
         scope.launch {
             val handle = handles[index]?.firstOrNull()
             if (handle == null) {
@@ -97,7 +111,6 @@ class SerialSessionManager(
                 return@launch
             }
             try {
-                val data = (text + lineEnding).toByteArray(StandardCharsets.UTF_8)
                 val written = backend.write(handle, data)
                 if (written != data.size) {
                     error("Only $written of ${data.size} bytes were sent")

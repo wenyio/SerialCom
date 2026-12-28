@@ -78,6 +78,8 @@
     <string name="detail_runtime_status">运行状态</string>
     <string name="recent_data">最近数据</string>
     <string name="terminal_input_hint">输入要发送的数据</string>
+    <string name="terminal_hex_input_hint">输入 HEX 字节，例如 32 34</string>
+    <string name="hex_input_invalid">HEX 格式无效，请输入两位十六进制字节</string>
     <string name="terminal_timestamp_format">[%1$s]</string>
     <string name="settings_tab_basic">基础设置</string>
     <string name="settings_tab_advanced">更多设置</string>

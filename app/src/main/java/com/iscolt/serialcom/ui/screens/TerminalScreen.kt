@@ -56,7 +56,9 @@ import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.serial.SerialDisplayMode
 import com.iscolt.serialcom.serial.SerialErrorKind
 import com.iscolt.serialcom.serial.SerialRuntimeState
+import com.iscolt.serialcom.serial.SerialSendMode
 import com.iscolt.serialcom.serial.TerminalMessage
+import com.iscolt.serialcom.serial.encodeSendPayload
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
 import java.nio.charset.StandardCharsets
 import java.time.Instant
@@ -72,13 +74,15 @@ fun TerminalScreen(
     showFullTimestamp: Boolean,
     runtime: SerialRuntimeState = SerialRuntimeState(),
     devicePaths: List<String> = emptyList(),
-    onSend: (String) -> Unit = {},
+    onSend: (String, SerialSendMode) -> Unit = { _, _ -> },
     onClearLog: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var inputFocused by rememberSaveable { mutableStateOf(false) }
     var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
+    var sendMode by rememberSaveable { mutableStateOf(SerialSendMode.TEXT) }
+    var inputError by rememberSaveable { mutableStateOf(false) }
     var showAccessDetails by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -87,10 +91,18 @@ fun TerminalScreen(
     val bytesUnitBytes = stringResource(R.string.bytes_format_bytes)
     val bytesUnitKilobytes = stringResource(R.string.bytes_format_kilobytes)
     val bytesUnitMegabytes = stringResource(R.string.bytes_format_megabytes)
+    val hexInputInvalid = stringResource(R.string.hex_input_invalid)
     fun sendInput(clearFocus: Boolean = false) {
         if (input.isNotBlank()) {
-            onSend(input)
-            input = ""
+            val valid = sendMode != SerialSendMode.HEX ||
+                runCatching { encodeSendPayload(input, sendMode) }.isSuccess
+            if (valid) {
+                onSend(input, sendMode)
+                input = ""
+                inputError = false
+            } else {
+                inputError = true
+            }
         }
         if (clearFocus) {
             focusManager.clearFocus()
@@ -106,6 +118,28 @@ fun TerminalScreen(
             .imePadding(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        ) {
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.TEXT,
+                onClick = { displayMode = SerialDisplayMode.TEXT },
+                label = { Text(stringResource(R.string.display_mode_text)) }
+            )
+            FilterChip(
+                selected = displayMode == SerialDisplayMode.HEX,
+                onClick = { displayMode = SerialDisplayMode.HEX },
+                label = { Text(stringResource(R.string.display_mode_hex)) }
+            )
+            Text(
+                text = stringResource(R.string.action_clear_log),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onClearLog)
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -151,99 +185,112 @@ fun TerminalScreen(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-        ) {
-            FilterChip(
-                selected = displayMode == SerialDisplayMode.TEXT,
-                onClick = { displayMode = SerialDisplayMode.TEXT },
-                label = { Text(stringResource(R.string.display_mode_text)) }
-            )
-            FilterChip(
-                selected = displayMode == SerialDisplayMode.HEX,
-                onClick = { displayMode = SerialDisplayMode.HEX },
-                label = { Text(stringResource(R.string.display_mode_hex)) }
-            )
-            Text(
-                text = stringResource(R.string.action_clear_log),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onClearLog)
-            )
-        }
-
         val inputShape = RoundedCornerShape(28.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .clip(inputShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    width = if (inputFocused) 2.dp else 1.dp,
-                    color = if (inputFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    shape = inputShape
-                )
-                .padding(start = 16.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (runtime.lastError != null && runtime.state in setOf(
-                    com.iscolt.serialcom.serial.SerialSessionState.ERROR,
-                    com.iscolt.serialcom.serial.SerialSessionState.DISCONNECTED
-                )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(
-                    onClick = { showAccessDetails = true },
-                    modifier = Modifier.size(40.dp)
+                FilterChip(
+                    selected = sendMode == SerialSendMode.HEX,
+                    onClick = {
+                        sendMode = if (sendMode == SerialSendMode.HEX) {
+                            SerialSendMode.TEXT
+                        } else {
+                            SerialSendMode.HEX
+                        }
+                        inputError = false
+                    },
+                    label = { Text(stringResource(R.string.display_mode_hex)) }
+                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp)
+                        .clip(inputShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(
+                            width = if (inputFocused) 2.dp else 1.dp,
+                            color = if (inputFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            shape = inputShape
+                        )
+                        .padding(start = 16.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_warning),
-                        contentDescription = stringResource(R.string.serial_access_status_icon_description),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-            BasicTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { inputFocused = it.isFocused },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { sendInput(clearFocus = true) }),
-                decorationBox = { field ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (input.isEmpty()) {
-                            Text(
-                                stringResource(R.string.terminal_input_hint),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (runtime.lastError != null && runtime.state in setOf(
+                            com.iscolt.serialcom.serial.SerialSessionState.ERROR,
+                            com.iscolt.serialcom.serial.SerialSessionState.DISCONNECTED
+                        )
+                    ) {
+                        IconButton(
+                            onClick = { showAccessDetails = true },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_warning),
+                                contentDescription = stringResource(R.string.serial_access_status_icon_description),
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        field()
+                    }
+                    BasicTextField(
+                        value = input,
+                        onValueChange = {
+                            input = it
+                            inputError = false
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .onFocusChanged { inputFocused = it.isFocused },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { sendInput(clearFocus = true) }),
+                        decorationBox = { field ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (input.isEmpty()) {
+                                    Text(
+                                        if (sendMode == SerialSendMode.HEX) {
+                                            stringResource(R.string.terminal_hex_input_hint)
+                                        } else {
+                                            stringResource(R.string.terminal_input_hint)
+                                        },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                field()
+                            }
+                        }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (input.isNotBlank()) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            .clickable(enabled = input.isNotBlank(), onClick = { sendInput(clearFocus = true) }),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_send),
+                            contentDescription = stringResource(R.string.send_icon_description),
+                            tint = if (input.isNotBlank()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
-            )
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (input.isNotBlank()) MaterialTheme.colorScheme.onSurface
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    )
-                    .clickable(enabled = input.isNotBlank(), onClick = { sendInput(clearFocus = true) }),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_send),
-                    contentDescription = stringResource(R.string.send_icon_description),
-                    tint = if (input.isNotBlank()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
+            }
+            if (inputError) {
+                Text(
+                    text = hexInputInvalid,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp)
                 )
             }
         }
