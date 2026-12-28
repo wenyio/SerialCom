@@ -16,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ModalBottomSheet
@@ -23,6 +25,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,6 +75,66 @@ fun EmptySessionsScreen(onAddSession: () -> Unit) {
 @Composable
 private fun EmptySessionsScreenPreview() {
     EmptySessionsScreen(onAddSession = {})
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+fun SettingsPage(
+    onBack: () -> Unit,
+    showTimestamp: Boolean,
+    onShowTimestampChange: (Boolean) -> Unit,
+    showFullTimestamp: Boolean,
+    onShowFullTimestampChange: (Boolean) -> Unit,
+    commonBaudRates: List<String>,
+    onCommonBaudRatesChange: (List<String>) -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back_icon_description)
+                        )
+                    }
+                },
+                title = { Text(stringResource(R.string.nav_settings), fontWeight = FontWeight.Bold) }
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            SettingsScreen(
+                showTimestamp = showTimestamp,
+                onShowTimestampChange = onShowTimestampChange,
+                showFullTimestamp = showFullTimestamp,
+                onShowFullTimestampChange = onShowFullTimestampChange,
+                commonBaudRates = commonBaudRates,
+                onCommonBaudRatesChange = onCommonBaudRatesChange
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SettingsPagePreview() {
+    SettingsPage(
+        onBack = {},
+        showTimestamp = true,
+        onShowTimestampChange = {},
+        showFullTimestamp = false,
+        onShowFullTimestampChange = {},
+        commonBaudRates = listOf(
+            stringResource(R.string.baud_rate_9600),
+            stringResource(R.string.baud_rate_115200)
+        ),
+        onCommonBaudRatesChange = {}
+    )
 }
 
 @Composable

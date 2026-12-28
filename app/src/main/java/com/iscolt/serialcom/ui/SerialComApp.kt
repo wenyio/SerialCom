@@ -80,7 +80,7 @@ import com.iscolt.serialcom.ui.focus.dismissFocusAndKeyboard
 import com.iscolt.serialcom.ui.components.AppDrawerSessionItem
 import com.iscolt.serialcom.ui.components.SessionName
 import com.iscolt.serialcom.ui.screens.EmptySessionsScreen
-import com.iscolt.serialcom.ui.screens.SettingsScreen
+import com.iscolt.serialcom.ui.screens.SettingsPage
 import com.iscolt.serialcom.ui.screens.TerminalScreen
 import com.iscolt.serialcom.ui.sheets.AddSessionSheet
 import com.iscolt.serialcom.ui.sheets.SessionSerialSettings
@@ -303,21 +303,32 @@ fun SerialComApp() {
                 )
                 .then(mainContentSwipeModifier)
         ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        navigationIcon = {
-                            if (screen == AppScreen.Settings) {
-                                IconButton(onClick = {
-                                    dismissInput()
-                                    screen = AppScreen.Sessions
-                                }) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_arrow_back),
-                                        contentDescription = stringResource(R.string.back_icon_description)
-                                    )
-                                }
-                            } else {
+            if (screen == AppScreen.Settings) {
+                SettingsPage(
+                    onBack = {
+                        dismissInput()
+                        screen = AppScreen.Sessions
+                    },
+                    showTimestamp = showTimestamp,
+                    onShowTimestampChange = {
+                        showTimestamp = it
+                        appSettingsStore.saveShowTimestamp(it)
+                    },
+                    showFullTimestamp = showFullTimestamp,
+                    onShowFullTimestampChange = {
+                        showFullTimestamp = it
+                        appSettingsStore.saveShowFullTimestamp(it)
+                    },
+                    commonBaudRates = commonBaudRates,
+                    onCommonBaudRatesChange = {
+                        commonBaudRates = appSettingsStore.saveCommonBaudRates(it)
+                    }
+                )
+            } else {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            navigationIcon = {
                                 IconButton(onClick = {
                                     dismissInput()
                                     animateDrawerTo(drawerWidthPx)
@@ -327,26 +338,22 @@ fun SerialComApp() {
                                         contentDescription = stringResource(R.string.menu_icon_description)
                                     )
                                 }
-                            }
-                        },
-                        title = {
-                            if (screen == AppScreen.Sessions && selectedSession != null) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    SerialStatusDot(selectedRuntime.state)
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    SessionName(
-                                        session = selectedSession,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                            },
+                            title = {
+                                if (selectedSession != null) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        SerialStatusDot(selectedRuntime.state)
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        SessionName(
+                                            session = selectedSession,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                } else {
+                                    Text(stringResource(R.string.nav_sessions), fontWeight = FontWeight.Bold)
                                 }
-                            } else if (screen == AppScreen.Sessions) {
-                                Text(stringResource(R.string.nav_sessions), fontWeight = FontWeight.Bold)
-                            } else {
-                                Text(stringResource(R.string.nav_settings), fontWeight = FontWeight.Bold)
-                            }
-                        },
-                        actions = {
-                            if (screen == AppScreen.Sessions) {
+                            },
+                            actions = {
                                 if (selectedSession != null && selectedSettings != null) {
                                     IconButton(onClick = {
                                         dismissInput()
@@ -401,18 +408,16 @@ fun SerialComApp() {
                                     )
                                 }
                             }
-                        }
-                    )
-                }
-            ) { innerPadding ->
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    val expanded = maxWidth >= 600.dp
-                    when (screen) {
-                        AppScreen.Sessions -> if (selectedSession == null) {
+                        )
+                    }
+                ) { innerPadding ->
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        val expanded = maxWidth >= 600.dp
+                        if (selectedSession == null) {
                             EmptySessionsScreen(onAddSession = { sheet = SheetType.AddSession })
                         } else if (selectedSettings != null) {
                             val settings = selectedSettings
@@ -456,22 +461,6 @@ fun SerialComApp() {
                                 }
                             )
                         }
-                        AppScreen.Settings -> SettingsScreen(
-                            showTimestamp = showTimestamp,
-                            onShowTimestampChange = {
-                                showTimestamp = it
-                                appSettingsStore.saveShowTimestamp(it)
-                            },
-                            showFullTimestamp = showFullTimestamp,
-                            onShowFullTimestampChange = {
-                                showFullTimestamp = it
-                                appSettingsStore.saveShowFullTimestamp(it)
-                            },
-                            commonBaudRates = commonBaudRates,
-                            onCommonBaudRatesChange = {
-                                commonBaudRates = appSettingsStore.saveCommonBaudRates(it)
-                            }
-                        )
                     }
                 }
             }
