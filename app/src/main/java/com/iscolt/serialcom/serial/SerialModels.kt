@@ -15,6 +15,12 @@ enum class SerialDisplayMode {
     HEX
 }
 
+enum class ForwardDirection {
+    BIDIRECTIONAL,
+    PRIMARY_TO_SECONDARY,
+    SECONDARY_TO_PRIMARY
+}
+
 data class SerialConfig(
     val devicePath: String,
     val baudRate: Int,

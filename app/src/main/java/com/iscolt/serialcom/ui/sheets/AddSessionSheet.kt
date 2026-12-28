@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.SessionKind
+import com.iscolt.serialcom.serial.ForwardDirection
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
 import kotlinx.coroutines.launch
 
@@ -46,7 +47,8 @@ data class NewSessionDraft(
     val flowControl: String,
     val lineEnding: String,
     val autoReconnect: Boolean,
-    val openAfterCreate: Boolean
+    val openAfterCreate: Boolean,
+    val forwardDirection: ForwardDirection
 )
 
 @Composable
@@ -73,6 +75,7 @@ fun AddSessionSheet(
     var lineEnding by remember(defaultLineEnding) { mutableStateOf(defaultLineEnding) }
     var autoReconnect by remember { mutableStateOf(true) }
     var openAfterCreate by remember { mutableStateOf(true) }
+    var forwardDirection by remember { mutableStateOf(ForwardDirection.BIDIRECTIONAL) }
 
     ConnectionFormSheet(
         title = stringResource(R.string.add_session),
@@ -88,6 +91,8 @@ fun AddSessionSheet(
         lineEnding = lineEnding,
         autoReconnect = autoReconnect,
         openAfterCreate = openAfterCreate,
+        forwardDirection = forwardDirection,
+        onForwardDirectionChange = { forwardDirection = it },
         primaryAction = stringResource(R.string.action_create),
         onKindChange = { kind = it },
         onDevicePathChange = { path = it },
@@ -116,7 +121,8 @@ fun AddSessionSheet(
                     flowControl = flowControl,
                     lineEnding = lineEnding,
                     autoReconnect = autoReconnect,
-                    openAfterCreate = openAfterCreate
+                    openAfterCreate = openAfterCreate,
+                    forwardDirection = forwardDirection
                 )
             )
             onDismiss()
@@ -139,6 +145,7 @@ fun ConnectionFormSheet(
     lineEnding: String,
     autoReconnect: Boolean,
     openAfterCreate: Boolean,
+    forwardDirection: ForwardDirection = ForwardDirection.BIDIRECTIONAL,
     primaryAction: String,
     onKindChange: (SessionKind) -> Unit,
     onDevicePathChange: (String) -> Unit,
@@ -152,6 +159,7 @@ fun ConnectionFormSheet(
     onLineEndingChange: (String) -> Unit,
     onAutoReconnectChange: (Boolean) -> Unit,
     onOpenAfterCreateChange: (Boolean) -> Unit,
+    onForwardDirectionChange: (ForwardDirection) -> Unit = {},
     onDismiss: () -> Unit,
     onPrimaryAction: () -> Unit
 ) {
@@ -235,6 +243,27 @@ fun ConnectionFormSheet(
                             label = stringResource(R.string.field_target_baud_rate),
                             selectedRate = targetBaudRate,
                             onSelected = onTargetBaudRateChange
+                        )
+                        val bidirectionalLabel = stringResource(R.string.forward_direction_bidirectional)
+                        val primaryToSecondaryLabel = stringResource(R.string.forward_direction_primary_to_secondary)
+                        val secondaryToPrimaryLabel = stringResource(R.string.forward_direction_secondary_to_primary)
+                        SerialChoiceRow(
+                            label = stringResource(R.string.field_forward_direction),
+                            options = listOf(bidirectionalLabel, primaryToSecondaryLabel, secondaryToPrimaryLabel),
+                            selected = when (forwardDirection) {
+                                ForwardDirection.BIDIRECTIONAL -> bidirectionalLabel
+                                ForwardDirection.PRIMARY_TO_SECONDARY -> primaryToSecondaryLabel
+                                ForwardDirection.SECONDARY_TO_PRIMARY -> secondaryToPrimaryLabel
+                            },
+                            onSelected = { value ->
+                                onForwardDirectionChange(
+                                    when (value) {
+                                        primaryToSecondaryLabel -> ForwardDirection.PRIMARY_TO_SECONDARY
+                                        secondaryToPrimaryLabel -> ForwardDirection.SECONDARY_TO_PRIMARY
+                                        else -> ForwardDirection.BIDIRECTIONAL
+                                    }
+                                )
+                            }
                         )
                     }
                     SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)

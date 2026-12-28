@@ -71,6 +71,7 @@ import com.iscolt.serialcom.model.SheetType
 import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.model.SessionKind
 import com.iscolt.serialcom.model.previewSessions
+import com.iscolt.serialcom.serial.ForwardDirection
 import com.iscolt.serialcom.serial.SerialSessionManager
 import com.iscolt.serialcom.service.SerialService
 import com.iscolt.serialcom.ui.components.AppDrawerItem
@@ -266,7 +267,12 @@ fun SerialComApp() {
                                                 null
                                             }
                                             SerialService.start(context)
-                                            serialManager.open(selectedSessionIndex, primary, secondary)
+                                            serialManager.open(
+                                                selectedSessionIndex,
+                                                primary,
+                                                secondary,
+                                                selectedSettings.forwardDirection
+                                            )
                                         }.onFailure { error ->
                                             serialManager.reportError(selectedSessionIndex, error)
                                         }
@@ -492,7 +498,8 @@ fun SerialComApp() {
                         flowControl = draft.flowControl,
                         targetPath = draft.targetPath,
                         targetBaudRate = draft.targetBaudRate,
-                        lineEnding = draft.lineEnding
+                        lineEnding = draft.lineEnding,
+                        forwardDirection = draft.forwardDirection
                     ))
                     settingsStore.save(nextIndex, sessionSettings[nextIndex]!!)
                     selectedSessionIndex = nextIndex
@@ -502,7 +509,8 @@ fun SerialComApp() {
                             serialManager.open(
                                 nextIndex,
                                 sessionSettings[nextIndex]!!.toPrimaryConfig(context.resources),
-                                sessionSettings[nextIndex]!!.toSecondaryConfig(context.resources)
+                                sessionSettings[nextIndex]!!.toSecondaryConfig(context.resources),
+                                sessionSettings[nextIndex]!!.forwardDirection
                             )
                         }.onFailure { error -> serialManager.reportError(nextIndex, error) }
                     }

@@ -147,4 +147,8 @@
     <string name="bytes_format_bytes">%1$d B</string>
     <string name="bytes_format_kilobytes">%1$.2f KB</string>
     <string name="bytes_format_megabytes">%1$.2f MB</string>
+    <string name="field_forward_direction">转发方向</string>
+    <string name="forward_direction_bidirectional">双向</string>
+    <string name="forward_direction_primary_to_secondary">本端到目标端</string>
+    <string name="forward_direction_secondary_to_primary">目标端到本端</string>
 </resources>

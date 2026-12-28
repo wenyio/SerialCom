@@ -1,5 +1,6 @@
 package com.iscolt.serialcom.serial
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,7 +25,12 @@ class SerialSessionManager(
     private val _states = MutableStateFlow<Map<Int, SerialRuntimeState>>(emptyMap())
     val states: StateFlow<Map<Int, SerialRuntimeState>> = _states.asStateFlow()
 
-    fun open(index: Int, primary: SerialConfig, secondary: SerialConfig? = null) {
+    fun open(
+        index: Int,
+        primary: SerialConfig,
+        secondary: SerialConfig? = null,
+        direction: ForwardDirection = ForwardDirection.BIDIRECTIONAL
+    ) {
         if (jobs[index]?.isActive == true) {
             return
         }
@@ -49,7 +55,7 @@ class SerialSessionManager(
                 handles[index] = opened
                 paths.forEach { pathOwners[it] = index }
                 update(index) { it.copy(state = SerialSessionState.RUNNING, lastError = null) }
-                jobs[index] = launchReadLoop(index, primary, secondary)
+                jobs[index] = launchReadLoop(index, primary, secondary, direction)
             } catch (throwable: Throwable) {
                 update(index) {
                     it.copy(
@@ -64,8 +70,7 @@ class SerialSessionManager(
     fun close(index: Int) {
         scope.launch {
             jobs.remove(index)?.cancel()
-            handles.remove(index)?.forEach(backend::close)
-            pathOwners.entries.removeIf { it.value == index }
+            releaseResources(index)
             update(index) { it.copy(state = SerialSessionState.STOPPED) }
         }
     }
@@ -115,31 +120,56 @@ class SerialSessionManager(
         states.value.keys.forEach(::close)
     }
 
-    private fun launchReadLoop(index: Int, primary: SerialConfig, secondary: SerialConfig?): Job {
+    private fun launchReadLoop(
+        index: Int,
+        primary: SerialConfig,
+        secondary: SerialConfig?,
+        direction: ForwardDirection
+    ): Job {
         return scope.launch {
-            val sessionHandles = handles[index] ?: return@launch
-            val buffer = ByteArray(4096)
-            if (secondary == null) {
-                while (isActive && jobs[index] != null) {
-                    val count = backend.read(sessionHandles[0], buffer)
-                    if (count > 0) {
-                        val data = buffer.copyOf(count)
-                        update(index) {
-                            it.copy(
-                                rxBytes = it.rxBytes + count,
-                                messages = appendMessage(it.messages, data, isTx = false)
-                            )
+            try {
+                val sessionHandles = handles[index] ?: return@launch
+                val buffer = ByteArray(4096)
+                if (secondary == null) {
+                    while (isActive && jobs[index] != null) {
+                        val count = backend.read(sessionHandles[0], buffer)
+                        if (count > 0) {
+                            val data = buffer.copyOf(count)
+                            update(index) {
+                                it.copy(
+                                    rxBytes = it.rxBytes + count,
+                                    messages = appendMessage(it.messages, data, isTx = false)
+                                )
+                            }
+                        } else {
+                            delay(20)
                         }
-                    } else {
-                        delay(20)
                     }
+                } else {
+                    val forwardJobs = when (direction) {
+                        ForwardDirection.BIDIRECTIONAL -> listOf(
+                            launch { forwardLoop(index, sessionHandles[0], sessionHandles[1], buffer) },
+                            launch { forwardLoop(index, sessionHandles[1], sessionHandles[0], ByteArray(4096)) }
+                        )
+                        ForwardDirection.PRIMARY_TO_SECONDARY -> listOf(
+                            launch { forwardLoop(index, sessionHandles[0], sessionHandles[1], buffer) }
+                        )
+                        ForwardDirection.SECONDARY_TO_PRIMARY -> listOf(
+                            launch { forwardLoop(index, sessionHandles[1], sessionHandles[0], buffer) }
+                        )
+                    }
+                    forwardJobs.forEach { it.join() }
                 }
-            } else {
-                val forwardJobs = listOf(
-                    launch { forwardLoop(index, sessionHandles[0], sessionHandles[1], buffer) },
-                    launch { forwardLoop(index, sessionHandles[1], sessionHandles[0], ByteArray(4096)) }
-                )
-                forwardJobs.forEach { it.join() }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                releaseResources(index)
+                update(index) {
+                    it.copy(
+                        state = SerialSessionState.DISCONNECTED,
+                        lastError = error.message ?: error.javaClass.simpleName
+                    )
+                }
             }
         }
     }
@@ -166,6 +196,12 @@ class SerialSessionManager(
                 delay(20)
             }
         }
+    }
+
+    private fun releaseResources(index: Int) {
+        handles.remove(index)?.forEach(backend::close)
+        pathOwners.entries.removeIf { it.value == index }
+        jobs.remove(index)
     }
 
     private fun update(index: Int, transform: (SerialRuntimeState) -> SerialRuntimeState) {

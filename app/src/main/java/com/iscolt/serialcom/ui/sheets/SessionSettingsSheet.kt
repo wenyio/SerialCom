@@ -10,6 +10,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.model.SessionKind
+import com.iscolt.serialcom.serial.ForwardDirection
 import com.iscolt.serialcom.model.previewSessions
 
 data class SessionSerialSettings(
@@ -21,7 +22,8 @@ data class SessionSerialSettings(
     val flowControl: String,
     val targetPath: String = "",
     val targetBaudRate: String = baudRate,
-    val lineEnding: String = ""
+    val lineEnding: String = "",
+    val forwardDirection: ForwardDirection = ForwardDirection.BIDIRECTIONAL
 )
 
 @Composable
@@ -45,6 +47,7 @@ fun SessionSettingsSheet(
     }
     var autoReconnect by remember { mutableStateOf(true) }
     var openAfterCreate by remember { mutableStateOf(false) }
+    var forwardDirection by remember(initialSettings) { mutableStateOf(initialSettings.forwardDirection) }
 
     ConnectionFormSheet(
         title = stringResource(R.string.session_settings),
@@ -60,6 +63,8 @@ fun SessionSettingsSheet(
         lineEnding = lineEnding,
         autoReconnect = autoReconnect,
         openAfterCreate = openAfterCreate,
+        forwardDirection = forwardDirection,
+        onForwardDirectionChange = { forwardDirection = it },
         primaryAction = stringResource(R.string.action_save),
         onKindChange = {},
         onDevicePathChange = { devicePath = it },
@@ -85,7 +90,8 @@ fun SessionSettingsSheet(
                     flowControl = flowControl,
                     targetPath = targetPath,
                     targetBaudRate = targetBaudRate,
-                    lineEnding = lineEnding
+                    lineEnding = lineEnding,
+                    forwardDirection = forwardDirection
                 )
             )
         }
