@@ -153,6 +153,7 @@
     <string name="serial_access_status_icon_description">Open serial access diagnostics</string>
     <string name="serial_access_diagnostics_title">Serial access diagnostics</string>
     <string name="serial_access_diagnostics_summary">The serial port failed to open. Device permissions or the SELinux policy may be blocking access.</string>
+    <string name="serial_configuration_diagnostics_summary">The device node opened, but the selected serial parameters are not supported. Check the baud rate, data bits, parity, or flow control.</string>
     <string name="serial_access_device_path">Device path</string>
     <string name="serial_access_error_label">Error details</string>
     <string name="serial_access_steps_title">Troubleshooting steps</string>
@@ -160,6 +161,7 @@
     <string name="serial_access_step_check_node">2. Check the device node: adb shell ls -lZ %1$s</string>
     <string name="serial_access_step_temporary">3. Temporary userdebug check: adb shell setenforce 0</string>
     <string name="serial_access_step_retry">4. Return to the app and tap “Retry opening”.</string>
+    <string name="serial_configuration_step_check_parameters">1. Check the serial parameters. An “unable to perform all requested operations” error usually means the device does not support the selected baud rate or another parameter.</string>
     <string name="serial_access_no_system_change">The app will not change SELinux or system permissions automatically.</string>
     <string name="serial_access_retry">Retry opening</string>
     <string name="display_mode_text">Text</string>

@@ -153,6 +153,7 @@
     <string name="serial_access_status_icon_description">打开串口访问诊断</string>
     <string name="serial_access_diagnostics_title">串口访问诊断</string>
     <string name="serial_access_diagnostics_summary">当前串口打开失败，可能是设备权限或 SELinux 策略限制。</string>
+    <string name="serial_configuration_diagnostics_summary">设备节点已经打开，但当前串口参数不被设备支持，请检查波特率、数据位、校验位或流控设置。</string>
     <string name="serial_access_device_path">设备路径</string>
     <string name="serial_access_error_label">错误信息</string>
     <string name="serial_access_steps_title">处理步骤</string>
@@ -160,6 +161,7 @@
     <string name="serial_access_step_check_node">2. 检查设备节点：adb shell ls -lZ %1$s</string>
     <string name="serial_access_step_temporary">3. userdebug 临时验证：adb shell setenforce 0</string>
     <string name="serial_access_step_retry">4. 返回应用后点击“重新打开”。</string>
+    <string name="serial_configuration_step_check_parameters">1. 检查串口参数；如果错误包含“unable to perform all requested operations”，通常是设备不支持当前波特率或其他参数。</string>
     <string name="serial_access_no_system_change">应用不会自动修改 SELinux 或系统权限。</string>
     <string name="serial_access_retry">重新打开</string>
     <string name="display_mode_text">文本</string>

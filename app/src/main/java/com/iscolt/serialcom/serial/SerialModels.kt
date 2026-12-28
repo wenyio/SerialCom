@@ -10,6 +10,18 @@ enum class SerialSessionState {
     DISCONNECTED
 }
 
+enum class SerialErrorKind {
+    UNKNOWN,
+    ACCESS,
+    CONFIGURATION
+}
+
+class SerialBackendException(
+    val kind: SerialErrorKind,
+    message: String,
+    cause: Throwable? = null
+) : java.io.IOException(message, cause)
+
 enum class SerialDisplayMode {
     TEXT,
     HEX
@@ -53,7 +65,8 @@ data class SerialRuntimeState(
     val rxBytes: Long = 0,
     val txBytes: Long = 0,
     val messages: List<TerminalMessage> = emptyList(),
-    val lastError: String? = null
+    val lastError: String? = null,
+    val lastErrorKind: SerialErrorKind = SerialErrorKind.UNKNOWN
 ) {
     val isRunning: Boolean
         get() = state == SerialSessionState.RUNNING

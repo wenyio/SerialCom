@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.iscolt.serialcom.R
 import com.iscolt.serialcom.model.SessionItem
 import com.iscolt.serialcom.serial.SerialDisplayMode
+import com.iscolt.serialcom.serial.SerialErrorKind
 import com.iscolt.serialcom.serial.SerialRuntimeState
 import com.iscolt.serialcom.serial.TerminalMessage
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
@@ -285,6 +286,7 @@ fun TerminalScreen(
             SerialAccessDetailsSheet(
                 devicePaths = devicePaths,
                 error = runtime.lastError,
+                errorKind = runtime.lastErrorKind,
                 onRetry = {
                     showAccessDetails = false
                     onRetry()
@@ -299,6 +301,7 @@ fun TerminalScreen(
 private fun SerialAccessDetailsSheet(
     devicePaths: List<String>,
     error: String,
+    errorKind: SerialErrorKind = SerialErrorKind.UNKNOWN,
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -314,7 +317,13 @@ private fun SerialAccessDetailsSheet(
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
-            stringResource(R.string.serial_access_diagnostics_summary),
+            stringResource(
+                if (errorKind == SerialErrorKind.CONFIGURATION) {
+                    R.string.serial_configuration_diagnostics_summary
+                } else {
+                    R.string.serial_access_diagnostics_summary
+                }
+            ),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
@@ -334,11 +343,15 @@ private fun SerialAccessDetailsSheet(
             stringResource(R.string.serial_access_steps_title),
             style = MaterialTheme.typography.titleMedium
         )
-        Text(stringResource(R.string.serial_access_step_check_enforce))
-        devicePaths.forEach { path ->
-            Text(stringResource(R.string.serial_access_step_check_node, path))
+        if (errorKind == SerialErrorKind.CONFIGURATION) {
+            Text(stringResource(R.string.serial_configuration_step_check_parameters))
+        } else {
+            Text(stringResource(R.string.serial_access_step_check_enforce))
+            devicePaths.forEach { path ->
+                Text(stringResource(R.string.serial_access_step_check_node, path))
+            }
+            Text(stringResource(R.string.serial_access_step_temporary))
         }
-        Text(stringResource(R.string.serial_access_step_temporary))
         Text(stringResource(R.string.serial_access_step_retry))
         Text(
             stringResource(R.string.serial_access_no_system_change),
@@ -368,6 +381,7 @@ private fun SerialAccessDetailsSheetPreview() {
     SerialAccessDetailsSheet(
         devicePaths = listOf("/dev/ttyGS0"),
         error = "Permission denied",
+        errorKind = SerialErrorKind.ACCESS,
         onRetry = {},
         onDismiss = {}
     )

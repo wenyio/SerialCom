@@ -35,7 +35,13 @@ class SerialSessionManager(
             return
         }
         scope.launch {
-            update(index) { it.copy(state = SerialSessionState.OPENING, lastError = null) }
+            update(index) {
+                it.copy(
+                    state = SerialSessionState.OPENING,
+                    lastError = null,
+                    lastErrorKind = SerialErrorKind.UNKNOWN
+                )
+            }
             try {
                 val paths = listOfNotNull(primary.devicePath, secondary?.devicePath)
                 val conflict = paths.firstOrNull { owner ->
@@ -54,13 +60,20 @@ class SerialSessionManager(
                 }
                 handles[index] = opened
                 paths.forEach { pathOwners[it] = index }
-                update(index) { it.copy(state = SerialSessionState.RUNNING, lastError = null) }
+                update(index) {
+                    it.copy(
+                        state = SerialSessionState.RUNNING,
+                        lastError = null,
+                        lastErrorKind = SerialErrorKind.UNKNOWN
+                    )
+                }
                 jobs[index] = launchReadLoop(index, primary, secondary, direction)
             } catch (throwable: Throwable) {
                 update(index) {
                     it.copy(
                         state = SerialSessionState.ERROR,
-                        lastError = throwable.message ?: throwable.javaClass.simpleName
+                        lastError = throwable.message ?: throwable.javaClass.simpleName,
+                        lastErrorKind = errorKind(throwable)
                     )
                 }
             }
@@ -96,7 +109,13 @@ class SerialSessionManager(
                     )
                 }
             } catch (throwable: Throwable) {
-                update(index) { it.copy(state = SerialSessionState.ERROR, lastError = throwable.message) }
+                update(index) {
+                    it.copy(
+                        state = SerialSessionState.ERROR,
+                        lastError = throwable.message,
+                        lastErrorKind = errorKind(throwable)
+                    )
+                }
             }
         }
     }
@@ -109,7 +128,8 @@ class SerialSessionManager(
         update(index) {
             it.copy(
                 state = SerialSessionState.ERROR,
-                lastError = error.message ?: error.javaClass.simpleName
+                lastError = error.message ?: error.javaClass.simpleName,
+                lastErrorKind = errorKind(error)
             )
         }
     }
@@ -175,7 +195,8 @@ class SerialSessionManager(
                 update(index) {
                     it.copy(
                         state = SerialSessionState.DISCONNECTED,
-                        lastError = error.message ?: error.javaClass.simpleName
+                        lastError = error.message ?: error.javaClass.simpleName,
+                        lastErrorKind = errorKind(error)
                     )
                 }
             }
@@ -215,6 +236,10 @@ class SerialSessionManager(
     private fun update(index: Int, transform: (SerialRuntimeState) -> SerialRuntimeState) {
         val current = _states.value[index] ?: SerialRuntimeState()
         _states.value = _states.value + (index to transform(current))
+    }
+
+    private fun errorKind(error: Throwable): SerialErrorKind {
+        return (error as? SerialBackendException)?.kind ?: SerialErrorKind.UNKNOWN
     }
 
     private fun appendMessage(

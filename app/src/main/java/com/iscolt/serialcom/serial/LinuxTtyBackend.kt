@@ -13,9 +13,25 @@ class LinuxTtyBackend {
     )
 
     fun open(config: SerialConfig): Handle {
-        val input = FileInputStream(config.devicePath)
+        val input = try {
+            FileInputStream(config.devicePath)
+        } catch (error: Throwable) {
+            throw SerialBackendException(
+                SerialErrorKind.ACCESS,
+                "Unable to open ${config.devicePath}: ${error.message ?: error.javaClass.simpleName}",
+                error
+            )
+        }
         try {
-            val output = FileOutputStream(config.devicePath)
+            val output = try {
+                FileOutputStream(config.devicePath)
+            } catch (error: Throwable) {
+                throw SerialBackendException(
+                    SerialErrorKind.ACCESS,
+                    "Unable to open ${config.devicePath}: ${error.message ?: error.javaClass.simpleName}",
+                    error
+                )
+            }
             val handle = Handle(input, output, config.devicePath)
             try {
                 configure(config)
@@ -80,8 +96,9 @@ class LinuxTtyBackend {
                 lastError = error
             }
         }
-        throw IOException(
-            lastError?.message ?: "Unable to configure ${config.devicePath}",
+        throw SerialBackendException(
+            SerialErrorKind.CONFIGURATION,
+            "Unable to configure ${config.devicePath}: ${lastError?.message ?: "unsupported serial parameters"}",
             lastError
         )
     }
