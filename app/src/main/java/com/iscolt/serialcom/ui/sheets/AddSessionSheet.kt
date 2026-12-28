@@ -3,6 +3,7 @@ package com.iscolt.serialcom.ui.sheets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -136,12 +137,14 @@ fun ConnectionFormSheet(
     val pagerState = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     val selectedTabIndex = pagerState.currentPage
+    val basicPageScrollState = rememberScrollState()
+    val advancedPageScrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clearFocusAndHideKeyboardOnTap()
-            .verticalScroll(rememberScrollState())
+            .fillMaxHeight()
             .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -162,14 +165,17 @@ fun ConnectionFormSheet(
 
         HorizontalPager(
             state = pagerState,
-            beyondViewportPageCount = 1,
             pageSize = PageSize.Fill,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             verticalAlignment = Alignment.Top
         ) { page ->
             if (page == 0) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(basicPageScrollState),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
@@ -207,22 +213,28 @@ fun ConnectionFormSheet(
                     SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
                 }
             } else {
-                SerialAdvancedFields(
-                    dataBits = dataBits,
-                    parity = parity,
-                    stopBits = stopBits,
-                    flowControl = flowControl,
-                    lineEnding = lineEnding,
-                    autoReconnect = autoReconnect,
-                    openAfterCreate = openAfterCreate,
-                    onDataBitsChange = onDataBitsChange,
-                    onParityChange = onParityChange,
-                    onStopBitsChange = onStopBitsChange,
-                    onFlowControlChange = onFlowControlChange,
-                    onLineEndingChange = onLineEndingChange,
-                    onAutoReconnectChange = onAutoReconnectChange,
-                    onOpenAfterCreateChange = onOpenAfterCreateChange
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(advancedPageScrollState)
+                ) {
+                    SerialAdvancedFields(
+                        dataBits = dataBits,
+                        parity = parity,
+                        stopBits = stopBits,
+                        flowControl = flowControl,
+                        lineEnding = lineEnding,
+                        autoReconnect = autoReconnect,
+                        openAfterCreate = openAfterCreate,
+                        onDataBitsChange = onDataBitsChange,
+                        onParityChange = onParityChange,
+                        onStopBitsChange = onStopBitsChange,
+                        onFlowControlChange = onFlowControlChange,
+                        onLineEndingChange = onLineEndingChange,
+                        onAutoReconnectChange = onAutoReconnectChange,
+                        onOpenAfterCreateChange = onOpenAfterCreateChange
+                    )
+                }
             }
         }
 
