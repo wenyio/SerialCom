@@ -76,7 +76,7 @@ fun TerminalScreen(
     showFullTimestamp: Boolean,
     runtime: SerialRuntimeState = SerialRuntimeState(),
     devicePaths: List<String> = emptyList(),
-    onSend: (String, SerialSendMode) -> Unit = { _, _ -> },
+    onSend: (String, SerialSendMode, String?) -> Unit = { _, _, _ -> },
     onClearLog: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
@@ -84,6 +84,7 @@ fun TerminalScreen(
     var inputFocused by rememberSaveable { mutableStateOf(false) }
     var displayMode by rememberSaveable { mutableStateOf(SerialDisplayMode.TEXT) }
     var sendMode by rememberSaveable { mutableStateOf(SerialSendMode.TEXT) }
+    var sendTargetPath by rememberSaveable { mutableStateOf(devicePaths.firstOrNull()) }
     var inputError by rememberSaveable { mutableStateOf(false) }
     var showAccessDetails by rememberSaveable { mutableStateOf(false) }
     val logScrollState = rememberScrollState()
@@ -95,6 +96,13 @@ fun TerminalScreen(
     val bytesUnitKilobytes = stringResource(R.string.bytes_format_kilobytes)
     val bytesUnitMegabytes = stringResource(R.string.bytes_format_megabytes)
     val hexInputInvalid = stringResource(R.string.hex_input_invalid)
+    val pathDirectionFormat = stringResource(R.string.terminal_path_direction)
+    val sendTargetLabel = stringResource(R.string.terminal_send_target)
+    LaunchedEffect(devicePaths) {
+        if (sendTargetPath !in devicePaths) {
+            sendTargetPath = devicePaths.firstOrNull()
+        }
+    }
     LaunchedEffect(runtime.messages.lastOrNull(), showTimestamp, showFullTimestamp) {
         withFrameNanos { }
         logScrollState.scrollTo(logScrollState.maxValue)
@@ -104,7 +112,7 @@ fun TerminalScreen(
             val valid = sendMode != SerialSendMode.HEX ||
                 runCatching { encodeSendPayload(input, sendMode) }.isSuccess
             if (valid) {
-                onSend(input, sendMode)
+                onSend(input, sendMode, sendTargetPath)
                 input = ""
                 inputError = false
             } else {
@@ -168,10 +176,19 @@ fun TerminalScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = if (message.isTx) txLabel else rxLabel,
-                                modifier = Modifier.width(24.dp),
+                                text = formatMessageLabel(
+                                    message = message,
+                                    rxLabel = rxLabel,
+                                    txLabel = txLabel,
+                                    pathDirectionFormat = pathDirectionFormat
+                                ),
+                                modifier = Modifier.width(
+                                    if (message.sourcePath != null || message.targetPath != null) 150.dp else 24.dp
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (showTimestamp) {
                                 Text(
@@ -201,6 +218,26 @@ fun TerminalScreen(
 
         val inputShape = RoundedCornerShape(28.dp)
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (devicePaths.size > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = sendTargetLabel,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    devicePaths.forEach { path ->
+                        FilterChip(
+                            selected = sendTargetPath == path,
+                            onClick = { sendTargetPath = path },
+                            label = { Text(path) }
+                        )
+                    }
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -456,6 +493,20 @@ private fun SerialAccessDetailsSheetPreview() {
         onRetry = {},
         onDismiss = {}
     )
+}
+
+private fun formatMessageLabel(
+    message: TerminalMessage,
+    rxLabel: String,
+    txLabel: String,
+    pathDirectionFormat: String
+): String = when {
+    message.sourcePath != null && message.targetPath != null ->
+        pathDirectionFormat.format("$rxLabel ${message.sourcePath}", message.targetPath)
+    message.sourcePath != null -> "$rxLabel ${message.sourcePath}"
+    message.targetPath != null -> "$txLabel → ${message.targetPath}"
+    message.isTx -> txLabel
+    else -> rxLabel
 }
 
 private fun formatPayloadLines(message: TerminalMessage, mode: SerialDisplayMode): List<String> {

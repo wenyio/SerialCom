@@ -112,7 +112,8 @@ class SerialSessionManager(
         index: Int,
         input: String,
         mode: SerialSendMode = SerialSendMode.TEXT,
-        lineEnding: String = ""
+        lineEnding: String = "",
+        targetPath: String? = null
     ) {
         if (input.isEmpty()) return
         val data = try {
@@ -123,7 +124,8 @@ class SerialSessionManager(
         }
         logPayload("send index=$index mode=$mode", data)
         scope.launch {
-            val handle = handles[index]?.firstOrNull()
+            val handle = handles[index]
+                ?.firstOrNull { targetPath == null || it.path == targetPath }
             if (handle == null) {
                 Log.e(TAG, "send index=$index result=failure message=serial_not_open")
                 update(index) { it.copy(state = SerialSessionState.ERROR, lastError = "Serial port is not open") }
@@ -137,7 +139,12 @@ class SerialSessionManager(
                 update(index) {
                     it.copy(
                         txBytes = it.txBytes + written,
-                        messages = appendMessage(it.messages, data.copyOf(written), isTx = true)
+                        messages = appendMessage(
+                            it.messages,
+                            data.copyOf(written),
+                            isTx = true,
+                            targetPath = handle.path
+                        )
                     )
                 }
                 Log.d(TAG, "send index=$index result=success bytes=$written")
@@ -204,7 +211,12 @@ class SerialSessionManager(
                             update(index) {
                                 it.copy(
                                     rxBytes = it.rxBytes + count,
-                                    messages = appendMessage(it.messages, data, isTx = false)
+                                    messages = appendMessage(
+                                        it.messages,
+                                        data,
+                                        isTx = false,
+                                        sourcePath = sessionHandles[0].path
+                                    )
                                 )
                             }
                         } else {
@@ -264,7 +276,13 @@ class SerialSessionManager(
                     it.copy(
                         rxBytes = it.rxBytes + count,
                         txBytes = it.txBytes + written,
-                        messages = appendMessage(it.messages, data, isTx = false)
+                        messages = appendMessage(
+                            it.messages,
+                            data,
+                            isTx = false,
+                            sourcePath = source.path,
+                            targetPath = target.path
+                        )
                     )
                 }
             } else {
@@ -291,9 +309,17 @@ class SerialSessionManager(
     private fun appendMessage(
         messages: List<TerminalMessage>,
         data: ByteArray,
-        isTx: Boolean
+        isTx: Boolean,
+        sourcePath: String? = null,
+        targetPath: String? = null
     ): List<TerminalMessage> {
-        val next = messages + TerminalMessage(data, System.currentTimeMillis(), isTx)
+        val next = messages + TerminalMessage(
+            data = data,
+            timestampMillis = System.currentTimeMillis(),
+            isTx = isTx,
+            sourcePath = sourcePath,
+            targetPath = targetPath
+        )
         return if (next.size > 500) next.takeLast(500) else next
     }
 

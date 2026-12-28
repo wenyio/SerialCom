@@ -449,13 +449,13 @@ fun SerialComApp() {
                                         selectedSession.kind == SessionKind.Forward && it.isNotBlank()
                                     }
                                 ),
-                                onSend = { text, sendMode ->
+                                onSend = { text, sendMode, targetPath ->
                                     val lineEnding = when (settings.lineEnding) {
                                         lineEndingLf -> "\n"
                                         lineEndingCrlf -> "\r\n"
                                         else -> ""
                                     }
-                                    serialManager.send(activeSessionIndex, text, sendMode, lineEnding)
+                                    serialManager.send(activeSessionIndex, text, sendMode, lineEnding, targetPath)
                                 },
                                 onClearLog = { serialManager.clearLog(activeSessionIndex) },
                                 onRetry = {

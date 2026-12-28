@@ -62,7 +62,9 @@ enum class SerialFlowControl {
 data class TerminalMessage(
     val data: ByteArray,
     val timestampMillis: Long,
-    val isTx: Boolean
+    val isTx: Boolean,
+    val sourcePath: String? = null,
+    val targetPath: String? = null
 )
 
 data class SerialRuntimeState(
