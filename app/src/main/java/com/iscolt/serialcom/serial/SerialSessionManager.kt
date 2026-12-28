@@ -116,6 +116,14 @@ class SerialSessionManager(
 
     fun state(index: Int): SerialRuntimeState = states.value[index] ?: SerialRuntimeState()
 
+    fun remove(index: Int) {
+        scope.launch {
+            jobs.remove(index)?.cancel()
+            releaseResources(index)
+            _states.value = _states.value - index
+        }
+    }
+
     fun closeAll() {
         states.value.keys.forEach(::close)
     }

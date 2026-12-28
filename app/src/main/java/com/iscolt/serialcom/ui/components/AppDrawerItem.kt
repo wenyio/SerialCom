@@ -6,11 +6,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,12 +31,10 @@ import com.iscolt.serialcom.model.previewSessions
 import com.iscolt.serialcom.serial.SerialSessionState
 
 @Composable
-fun AppDrawerItem(
-    label: String,
+private fun DrawerItemSurface(
     selected: Boolean,
-    icon: Painter? = null,
-    iconContentDescription: String? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
     Row(
@@ -45,13 +46,26 @@ fun AppDrawerItem(
                 shape
             )
             .border(
-                if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else BorderStroke(0.dp, Color.Transparent),
+                if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface)
+                else BorderStroke(0.dp, Color.Transparent),
                 shape
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
+}
+
+@Composable
+fun AppDrawerItem(
+    label: String,
+    selected: Boolean,
+    icon: Painter? = null,
+    iconContentDescription: String? = null,
+    onClick: () -> Unit
+) {
+    DrawerItemSurface(selected = selected, onClick = onClick) {
         if (icon != null) {
             Icon(
                 painter = icon,
@@ -72,33 +86,24 @@ fun AppDrawerSessionItem(
     } else {
         SerialSessionState.STOPPED
     },
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 3.dp)
-            .background(
-                if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-                shape
-            )
-            .border(
-                if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else BorderStroke(0.dp, Color.Transparent),
-                shape
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    DrawerItemSurface(selected = selected, onClick = onClick) {
         SessionHeader(
             session = session,
             state = state,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
         )
+        IconButton(onClick = onDelete) {
+            Icon(
+                painter = painterResource(R.drawable.ic_delete),
+                contentDescription = stringResource(R.string.delete_session_icon_description)
+            )
+        }
     }
 }
-
 
 
 @Composable

@@ -130,6 +130,8 @@
     <string name="action_delete">Delete</string>
     <string name="delete_session">Delete connection</string>
     <string name="delete_session_confirmation">Delete connection “%1$s”?</string>
+    <string name="delete_session_icon_description">Delete connection</string>
+    <string name="no_discovered_devices">No serial devices found</string>
     <string name="device_select">Select device</string>
     <string name="connection_forward_icon">⇄</string>
     <string name="serial_state_running">Running</string>

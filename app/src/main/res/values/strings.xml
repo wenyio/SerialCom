@@ -130,6 +130,8 @@
     <string name="action_delete">删除</string>
     <string name="delete_session">删除连接</string>
     <string name="delete_session_confirmation">确定要删除连接“%1$s”吗？</string>
+    <string name="delete_session_icon_description">删除连接</string>
+    <string name="no_discovered_devices">未发现串口设备</string>
     <string name="device_select">选择设备</string>
     <string name="connection_forward_icon">⇄</string>
     <string name="serial_state_running">运行中</string>

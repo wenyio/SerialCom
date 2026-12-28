@@ -78,6 +78,17 @@ class SessionSettingsStore(context: Context) {
             .apply()
     }
 
+    fun delete(index: Int) {
+        val prefix = key(index)
+        preferences.edit()
+            .also { editor ->
+                preferences.all.keys
+                    .filter { it.startsWith(prefix) }
+                    .forEach(editor::remove)
+            }
+            .apply()
+    }
+
     private fun key(index: Int): String = "session_${index}_"
 
     companion object {
