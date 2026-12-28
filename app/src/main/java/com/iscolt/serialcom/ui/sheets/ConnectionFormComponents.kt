@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.iscolt.serialcom.R
+import com.iscolt.serialcom.serial.SerialDeviceDiscovery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -41,12 +45,11 @@ fun DevicePathPicker(
     onSelected: (String) -> Unit
 ) {
     var chooserVisible by remember { mutableStateOf(false) }
-    val devices = listOf(
-        stringResource(R.string.path_tty_s1),
-        stringResource(R.string.path_tty_gs0),
-        stringResource(R.string.path_tty_s2),
-        stringResource(R.string.path_tty_usb0)
-    )
+    val devices by produceState(initialValue = emptyList<String>(), chooserVisible) {
+        if (chooserVisible) {
+            value = withContext(Dispatchers.IO) { SerialDeviceDiscovery.discover() }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -125,23 +128,31 @@ private fun DevicePathSelectionSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            devices.forEach { device ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { draftPath = device },
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (device == draftPath) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            if (devices.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_discovered_devices),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                devices.forEach { device ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { draftPath = device },
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (device == draftPath) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        }
+                    ) {
+                        Text(
+                            device,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                ) {
-                    Text(
-                        device,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
                 }
             }
         }
