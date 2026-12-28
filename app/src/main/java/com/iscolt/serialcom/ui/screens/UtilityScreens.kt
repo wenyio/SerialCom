@@ -13,14 +13,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +73,7 @@ private fun EmptySessionsScreenPreview() {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun SettingsScreen(
     showTimestamp: Boolean,
     onShowTimestampChange: (Boolean) -> Unit,
@@ -141,16 +145,21 @@ fun SettingsScreen(
     }
 
     if (showBaudRateDialog) {
-        CommonBaudRatesDialog(
-            rates = commonBaudRates,
-            onRatesChange = onCommonBaudRatesChange,
-            onDismiss = { showBaudRateDialog = false }
-        )
+        ModalBottomSheet(
+            onDismissRequest = { showBaudRateDialog = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            CommonBaudRatesSheet(
+                rates = commonBaudRates,
+                onRatesChange = onCommonBaudRatesChange,
+                onDismiss = { showBaudRateDialog = false }
+            )
+        }
     }
 }
 
 @Composable
-private fun CommonBaudRatesDialog(
+private fun CommonBaudRatesSheet(
     rates: List<String>,
     onRatesChange: (List<String>) -> Unit,
     onDismiss: () -> Unit
@@ -161,54 +170,65 @@ private fun CommonBaudRatesDialog(
         ?.toString()
     val canAdd = normalizedDraftRate != null && normalizedDraftRate !in rates
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_baud_rates)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                rates.forEach { rate ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(rate)
-                        TextButton(onClick = { onRatesChange(rates - rate) }) {
-                            Text(stringResource(R.string.action_delete))
-                        }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            stringResource(R.string.common_baud_rates),
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Column(
+            modifier = Modifier
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            rates.forEach { rate ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(rate)
+                    TextButton(onClick = { onRatesChange(rates - rate) }) {
+                        Text(stringResource(R.string.action_delete))
                     }
                 }
-                OutlinedTextField(
-                    value = draftRate,
-                    onValueChange = { draftRate = it.filter(Char::isDigit) },
-                    label = { Text(stringResource(R.string.add_baud_rate)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                TextButton(
-                    onClick = {
-                        if (canAdd) {
-                            onRatesChange(rates + normalizedDraftRate!!)
-                            draftRate = ""
-                        }
-                    },
-                    enabled = canAdd
-                ) {
-                    Text(stringResource(R.string.action_add))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_confirm))
             }
         }
-    )
+        OutlinedTextField(
+            value = draftRate,
+            onValueChange = { draftRate = it.filter(Char::isDigit) },
+            label = { Text(stringResource(R.string.add_baud_rate)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        TextButton(
+            onClick = {
+                if (canAdd) {
+                    onRatesChange(rates + normalizedDraftRate!!)
+                    draftRate = ""
+                }
+            },
+            enabled = canAdd
+        ) {
+            Text(stringResource(R.string.action_add))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_confirm))
+            }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    }
 }
 
 
