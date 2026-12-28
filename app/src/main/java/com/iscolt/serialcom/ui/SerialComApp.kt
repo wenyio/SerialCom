@@ -396,7 +396,12 @@ fun SerialComApp() {
                                             contentDescription = stringResource(
                                                 if (selectedRuntime.isRunning) R.string.close_serial_icon_description
                                                 else R.string.open_serial_icon_description
-                                            )
+                                            ),
+                                            tint = if (selectedRuntime.isRunning) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
                                         )
                                     }
                                     IconButton(onClick = {
