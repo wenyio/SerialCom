@@ -238,8 +238,8 @@ fun SerialComApp() {
                                     sheet = SheetType.SessionSettings
                                 }) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_settings),
-                                        contentDescription = stringResource(R.string.settings_icon_description)
+                                        painter = painterResource(R.drawable.ic_edit),
+                                        contentDescription = stringResource(R.string.edit_session_icon_description)
                                     )
                                 }
                                 IconButton(onClick = {

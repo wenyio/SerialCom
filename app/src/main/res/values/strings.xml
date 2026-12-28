@@ -7,6 +7,7 @@
     <string name="settings_icon">⚙</string>
     <string name="menu_icon">☰</string>
     <string name="settings_icon_description">设置</string>
+    <string name="edit_session_icon_description">编辑连接</string>
     <string name="menu_icon_description">打开菜单</string>
     <string name="add_session_icon_description">添加连接</string>
     <string name="action_add">添加</string>

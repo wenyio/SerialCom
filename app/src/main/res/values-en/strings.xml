@@ -7,6 +7,7 @@
     <string name="settings_icon">⚙</string>
     <string name="menu_icon">☰</string>
     <string name="settings_icon_description">Settings</string>
+    <string name="edit_session_icon_description">Edit connection</string>
     <string name="menu_icon_description">Open menu</string>
     <string name="add_session_icon_description">Add connection</string>
     <string name="action_add">Add</string>
