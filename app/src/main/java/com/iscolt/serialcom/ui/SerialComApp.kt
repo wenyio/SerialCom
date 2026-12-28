@@ -563,7 +563,7 @@ fun SerialComApp() {
             HorizontalDivider(modifier = Modifier.padding(top = 12.dp))
             AppDrawerItem(
                 label = stringResource(R.string.nav_settings),
-                selected = screen == AppScreen.Settings,
+                selected = false,
                 icon = painterResource(R.drawable.ic_settings),
                 iconContentDescription = stringResource(R.string.settings_icon_description),
                 onClick = {
