@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -103,8 +102,7 @@ fun TerminalScreen(
             .fillMaxSize()
             .clearFocusAndHideKeyboardOnTap()
             .padding(horizontal = if (expanded) 24.dp else 16.dp, vertical = 12.dp)
-            .imePadding()
-            .navigationBarsPadding(),
+            .imePadding(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
