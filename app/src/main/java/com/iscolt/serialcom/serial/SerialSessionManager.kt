@@ -49,7 +49,7 @@ class SerialSessionManager(
                     opened += backend.open(primary)
                     secondary?.let { opened += backend.open(it) }
                 } catch (throwable: Throwable) {
-                    opened.forEach(backend::close)
+                    opened.forEach { handle -> runCatching { backend.close(handle) } }
                     throw throwable
                 }
                 handles[index] = opened
@@ -199,7 +199,7 @@ class SerialSessionManager(
     }
 
     private fun releaseResources(index: Int) {
-        handles.remove(index)?.forEach(backend::close)
+        handles.remove(index)?.forEach { handle -> runCatching { backend.close(handle) } }
         pathOwners.entries.removeIf { it.value == index }
         jobs.remove(index)
     }

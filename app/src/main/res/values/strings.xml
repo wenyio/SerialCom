@@ -12,6 +12,8 @@
     <string name="add_session_icon_description">添加连接</string>
     <string name="action_add">添加</string>
     <string name="all_sessions">全部连接</string>
+    <string name="empty_sessions_title">还没有连接</string>
+    <string name="empty_sessions_message">添加一个串口连接后开始使用</string>
     <string name="session_virtual_serial_name">电脑端虚拟串口</string>
     <string name="session_mcu_uart1_name">MCU UART1</string>
     <string name="session_computer_mcu_name">电脑</string>
