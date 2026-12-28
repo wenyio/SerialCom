@@ -27,7 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -87,6 +89,11 @@ import com.iscolt.serialcom.ui.sheets.toPrimaryConfig
 import com.iscolt.serialcom.ui.sheets.toSecondaryConfig
 import kotlinx.coroutines.launch
 
+private data class SessionEntry(
+    val storageIndex: Int,
+    val item: SessionItem
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Preview
@@ -107,7 +114,10 @@ fun SerialComApp() {
     val storedRecords = remember(context) { settingsStore.loadSessionRecords() }
 
     var screen by rememberSaveable { mutableStateOf(AppScreen.Sessions) }
-    var selectedSessionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var selectedSessionIndex by rememberSaveable {
+        mutableIntStateOf(storedRecords.firstOrNull()?.index ?: -1)
+    }
+    var pendingDeleteIndex by remember { mutableStateOf<Int?>(null) }
 
     fun sessionItem(kind: SessionKind, settings: SessionSerialSettings): SessionItem {
         val subtitle = if (kind == SessionKind.Forward) {
@@ -144,7 +154,11 @@ fun SerialComApp() {
     }
 
     var sessions by remember(storedRecords) {
-        mutableStateOf(storedRecords.map { sessionItem(it.kind, it.settings) })
+        mutableStateOf(
+            storedRecords.map { record ->
+                SessionEntry(record.index, sessionItem(record.kind, record.settings))
+            }
+        )
     }
     var sheet by remember { mutableStateOf(SheetType.None) }
     var sessionSettings by remember(storedRecords) {
@@ -155,9 +169,12 @@ fun SerialComApp() {
     val scope = rememberCoroutineScope()
     val serialManager = remember { SerialSessionManager.shared }
     val runtimeStates by serialManager.states.collectAsState()
-    val selectedSession = sessions.getOrNull(selectedSessionIndex)
-    val selectedRuntime = if (selectedSession != null) {
-        runtimeStates[selectedSessionIndex] ?: com.iscolt.serialcom.serial.SerialRuntimeState()
+    val selectedEntry = sessions.firstOrNull { it.storageIndex == selectedSessionIndex }
+        ?: sessions.firstOrNull()
+    val activeSessionIndex = selectedEntry?.storageIndex ?: -1
+    val selectedSession = selectedEntry?.item
+    val selectedRuntime = if (selectedEntry != null) {
+        runtimeStates[activeSessionIndex] ?: com.iscolt.serialcom.serial.SerialRuntimeState()
     } else {
         com.iscolt.serialcom.serial.SerialRuntimeState()
     }
@@ -169,8 +186,8 @@ fun SerialComApp() {
     val selectedSettings = if (selectedSession == null) {
         null
     } else {
-        sessionSettings[selectedSessionIndex]
-            ?: settingsStore.load(selectedSessionIndex)
+        sessionSettings[activeSessionIndex]
+            ?: settingsStore.load(activeSessionIndex)
             ?: SessionSerialSettings(
                 devicePath = stringResource(
                     if (selectedSession.kind == SessionKind.Forward) {
@@ -308,7 +325,7 @@ fun SerialComApp() {
                                     IconButton(onClick = {
                                         dismissInput()
                                         if (selectedRuntime.isRunning) {
-                                            serialManager.close(selectedSessionIndex)
+                                            serialManager.close(activeSessionIndex)
                                         } else {
                                             val settings = selectedSettings
                                             runCatching {
@@ -326,7 +343,7 @@ fun SerialComApp() {
                                                     settings.forwardDirection
                                                 )
                                             }.onFailure { error ->
-                                                serialManager.reportError(selectedSessionIndex, error)
+                                                serialManager.reportError(activeSessionIndex, error)
                                             }
                                         }
                                     }) {
@@ -385,9 +402,9 @@ fun SerialComApp() {
                                         lineEndingCrlf -> "\r\n"
                                         else -> ""
                                     }
-                                    serialManager.sendText(selectedSessionIndex, text, lineEnding)
+                                    serialManager.sendText(activeSessionIndex, text, lineEnding)
                                 },
-                                onClearLog = { serialManager.clearLog(selectedSessionIndex) }
+                                onClearLog = { serialManager.clearLog(activeSessionIndex) }
                             )
                         }
                         AppScreen.Settings -> SettingsScreen(
@@ -472,17 +489,21 @@ fun SerialComApp() {
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                itemsIndexed(sessions) { index, session ->
+                items(
+                    items = sessions,
+                    key = { it.storageIndex }
+                ) { entry ->
                     AppDrawerSessionItem(
-                        session = session,
-                        selected = screen == AppScreen.Sessions && selectedSessionIndex == index,
-                        state = runtimeStates[index]?.state
+                        session = entry.item,
+                        selected = screen == AppScreen.Sessions && activeSessionIndex == entry.storageIndex,
+                        state = runtimeStates[entry.storageIndex]?.state
                             ?: com.iscolt.serialcom.serial.SerialSessionState.STOPPED,
                         onClick = {
-                            selectedSessionIndex = index
+                            selectedSessionIndex = entry.storageIndex
                             screen = AppScreen.Sessions
                             animateDrawerTo(0f)
-                        }
+                        },
+                        onDelete = { pendingDeleteIndex = entry.storageIndex }
                     )
                 }
             }
@@ -509,7 +530,7 @@ fun SerialComApp() {
             AddSessionSheet(
                 onDismiss = { sheet = SheetType.None },
                 onCreate = { draft ->
-                    val nextIndex = sessions.size
+                    val nextIndex = (sessions.maxOfOrNull { it.storageIndex } ?: -1) + 1
                     val newSettings = SessionSerialSettings(
                         devicePath = draft.devicePath,
                         baudRate = draft.baudRate,
@@ -522,7 +543,7 @@ fun SerialComApp() {
                         lineEnding = draft.lineEnding,
                         forwardDirection = draft.forwardDirection
                     )
-                    sessions = sessions + sessionItem(draft.kind, newSettings)
+                    sessions = sessions + SessionEntry(nextIndex, sessionItem(draft.kind, newSettings))
                     sessionSettings = sessionSettings + (nextIndex to newSettings)
                     settingsStore.saveSession(nextIndex, draft.kind, newSettings)
                     selectedSessionIndex = nextIndex
@@ -555,16 +576,61 @@ fun SerialComApp() {
                 initialSettings = selectedSettings,
                 onDismiss = { sheet = SheetType.None },
                 onSave = { settings ->
-                    sessionSettings = sessionSettings + (selectedSessionIndex to settings)
-                    sessions = sessions.mapIndexed { index, session ->
-                        if (index == selectedSessionIndex) {
-                            sessionItem(selectedSession.kind, settings)
+                    sessionSettings = sessionSettings + (activeSessionIndex to settings)
+                    sessions = sessions.map { entry ->
+                        if (entry.storageIndex == activeSessionIndex) {
+                            entry.copy(item = sessionItem(selectedSession.kind, settings))
                         } else {
-                            session
+                            entry
                         }
                     }
-                    settingsStore.saveSession(selectedSessionIndex, selectedSession.kind, settings)
+                    settingsStore.saveSession(activeSessionIndex, selectedSession.kind, settings)
                     sheet = SheetType.None
+                }
+            )
+        }
+    }
+
+    pendingDeleteIndex?.let { deleteIndex ->
+        val entry = sessions.firstOrNull { it.storageIndex == deleteIndex }
+        if (entry != null) {
+            AlertDialog(
+                onDismissRequest = { pendingDeleteIndex = null },
+                title = { Text(stringResource(R.string.delete_session)) },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.delete_session_confirmation,
+                            entry.item.displaySubtitle ?: stringResource(entry.item.subtitleResId)
+                        )
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDeleteIndex = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val deletedPosition = sessions.indexOfFirst { it.storageIndex == deleteIndex }
+                        val nextSelected = when {
+                            sessions.size <= 1 -> -1
+                            selectedSessionIndex != deleteIndex -> selectedSessionIndex
+                            deletedPosition < sessions.lastIndex -> sessions[deletedPosition + 1].storageIndex
+                            else -> sessions[deletedPosition - 1].storageIndex
+                        }
+                        serialManager.remove(deleteIndex)
+                        settingsStore.delete(deleteIndex)
+                        sessionSettings = sessionSettings - deleteIndex
+                        sessions = sessions.filterNot { it.storageIndex == deleteIndex }
+                        selectedSessionIndex = nextSelected
+                        if (selectedSessionIndex == -1) {
+                            screen = AppScreen.Sessions
+                        }
+                        pendingDeleteIndex = null
+                    }) {
+                        Text(stringResource(R.string.action_delete))
+                    }
                 }
             )
         }

@@ -127,6 +127,9 @@
     <string name="device_path_picker_title">Select device path</string>
     <string name="discovered_devices">Discovered devices</string>
     <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+    <string name="delete_session">Delete connection</string>
+    <string name="delete_session_confirmation">Delete connection “%1$s”?</string>
     <string name="device_select">Select device</string>
     <string name="connection_forward_icon">⇄</string>
     <string name="serial_state_running">Running</string>
