@@ -153,33 +153,39 @@ fun TerminalScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 runtime.messages.forEach { message ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = if (message.isTx) txLabel else rxLabel,
-                            modifier = Modifier.width(24.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        if (showTimestamp) {
+                    formatPayloadLines(message, displayMode).forEachIndexed { lineIndex, payload ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                text = stringResource(
-                                    R.string.terminal_timestamp_format,
-                                    formatTimestamp(message.timestampMillis, showFullTimestamp)
-                                ),
-                                modifier = Modifier.width(if (showFullTimestamp) 152.dp else 80.dp),
+                                text = if (message.isTx) txLabel else rxLabel,
+                                modifier = Modifier.width(24.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            if (showTimestamp) {
+                                Text(
+                                    text = if (lineIndex == 0) {
+                                        stringResource(
+                                            R.string.terminal_timestamp_format,
+                                            formatTimestamp(message.timestampMillis, showFullTimestamp)
+                                        )
+                                    } else {
+                                        ""
+                                    },
+                                    modifier = Modifier.width(if (showFullTimestamp) 152.dp else 80.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            Text(
+                                text = payload,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        Text(
-                            text = formatPayload(message, displayMode),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
                     }
                 }
             }
@@ -434,12 +440,20 @@ private fun SerialAccessDetailsSheetPreview() {
     )
 }
 
-private fun formatPayload(message: TerminalMessage, mode: SerialDisplayMode): String {
-    return if (mode == SerialDisplayMode.HEX) {
-        message.data.joinToString(" ") { byte -> "%02X".format(byte.toInt() and 0xFF) }
-    } else {
-        String(message.data, StandardCharsets.UTF_8)
+private fun formatPayloadLines(message: TerminalMessage, mode: SerialDisplayMode): List<String> {
+    if (mode == SerialDisplayMode.HEX) {
+        return message.data
+            .joinToString(" ") { byte -> "%02X".format(byte.toInt() and 0xFF) }
+            .takeUnless(String::isEmpty)
+            ?.let(::listOf)
+            .orEmpty()
     }
+
+    return String(message.data, StandardCharsets.UTF_8)
+        .replace("\r\n", "\n")
+        .replace('\r', '\n')
+        .split('\n')
+        .filter(String::isNotEmpty)
 }
 
 private fun formatTimestamp(timestampMillis: Long, full: Boolean): String {
