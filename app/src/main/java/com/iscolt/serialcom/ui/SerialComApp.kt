@@ -339,10 +339,6 @@ fun SerialComApp() {
                             onShowTimestampChange = {
                                 showTimestamp = it
                                 appSettingsStore.saveShowTimestamp(it)
-                                if (!it) {
-                                    showFullTimestamp = false
-                                    appSettingsStore.saveShowFullTimestamp(false)
-                                }
                             },
                             showFullTimestamp = showFullTimestamp,
                             onShowFullTimestampChange = {
