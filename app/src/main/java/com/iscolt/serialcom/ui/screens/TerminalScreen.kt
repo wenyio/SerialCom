@@ -242,7 +242,7 @@ fun TerminalScreen(
                         formatPayloadLines(message, displayMode).forEach { payload ->
                             Text(
                                 text = payload,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
