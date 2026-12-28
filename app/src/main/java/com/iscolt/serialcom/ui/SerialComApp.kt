@@ -337,7 +337,7 @@ fun SerialComApp() {
                                                 }
                                                 SerialService.start(context)
                                                 serialManager.open(
-                                                    selectedSessionIndex,
+                                                    activeSessionIndex,
                                                     primary,
                                                     secondary,
                                                     settings.forwardDirection
