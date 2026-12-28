@@ -229,6 +229,11 @@ class SerialSessionManager(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Throwable) {
+                val currentJob = currentCoroutineContext()[Job]
+                if (!currentCoroutineContext().isActive || jobs[index] !== currentJob) {
+                    Log.d(TAG, "receive index=$index ignored=closed message=${error.message}")
+                    return@launch
+                }
                 Log.e(TAG, "receive index=$index result=disconnected message=${error.message}", error)
                 releaseResources(index)
                 update(index) {
