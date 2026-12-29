@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.iscolt.serialcom.R
@@ -276,7 +278,6 @@ fun SerialComApp() {
             topStart = screenCornerRadius,
             bottomStart = screenCornerRadius
         )
-        val drawerEdgeElevation = 4.dp * drawerProgress
         fun settleDrawer() {
             animateDrawerTo(
                 if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
@@ -321,7 +322,6 @@ fun SerialComApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = mainOffset)
-                .shadow(drawerEdgeElevation, mainContentShape, clip = false)
                 .clip(mainContentShape)
                 .then(mainContentSwipeModifier)
         ) {
@@ -512,6 +512,16 @@ fun SerialComApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .offset(x = mainOffset)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.04f)
+                            ),
+                            startX = 0f,
+                            endX = with(density) { 24.dp.toPx() }
+                        )
+                    )
                     .pointerInput(drawerWidthPx) {
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { _, dragAmount ->
@@ -526,7 +536,10 @@ fun SerialComApp() {
                             }
                         )
                     }
-                    .clickable {
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
                         dismissInput()
                         animateDrawerTo(0f)
                     }
