@@ -245,7 +245,7 @@ fun SerialComApp() {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clearFocusAndHideKeyboardOnTap()
     ) {
         val drawerWidth = minOf(maxWidth * 0.82f, 400.dp)
