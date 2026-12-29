@@ -512,6 +512,7 @@ fun SerialComApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .offset(x = mainOffset)
+                    .clip(mainContentShape)
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
