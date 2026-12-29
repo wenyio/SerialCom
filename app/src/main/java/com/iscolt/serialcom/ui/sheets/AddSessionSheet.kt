@@ -22,8 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -58,77 +58,17 @@ fun AddSessionSheet(
     commonBaudRates: List<String> = emptyList(),
     onRememberBaudRate: (String) -> Unit = {}
 ) {
-    val defaultPath = stringResource(R.string.default_device_path)
-    val defaultBaudRate = stringResource(R.string.default_baud_rate)
-    val defaultDataBits = stringResource(R.string.data_bits_8)
-    val defaultParity = stringResource(R.string.parity_none)
-    val defaultStopBits = stringResource(R.string.stop_bits_1)
-    val defaultFlowControl = stringResource(R.string.flow_control_none)
-    val defaultLineEnding = stringResource(R.string.line_ending_none)
-    var kind by remember { mutableStateOf(SessionKind.Serial) }
-    var path by remember(defaultPath) { mutableStateOf(defaultPath) }
-    var targetPath by remember { mutableStateOf("") }
-    var baudRate by remember(defaultBaudRate) { mutableStateOf(defaultBaudRate) }
-    var targetBaudRate by remember(defaultBaudRate) { mutableStateOf(defaultBaudRate) }
-    var dataBits by remember(defaultDataBits) { mutableStateOf(defaultDataBits) }
-    var parity by remember(defaultParity) { mutableStateOf(defaultParity) }
-    var stopBits by remember(defaultStopBits) { mutableStateOf(defaultStopBits) }
-    var flowControl by remember(defaultFlowControl) { mutableStateOf(defaultFlowControl) }
-    var lineEnding by remember(defaultLineEnding) { mutableStateOf(defaultLineEnding) }
-    var autoReconnect by remember { mutableStateOf(true) }
-    var openAfterCreate by remember { mutableStateOf(true) }
-    var forwardDirection by remember { mutableStateOf(ForwardDirection.BIDIRECTIONAL) }
-
+    val formState = rememberNewSessionFormState()
     ConnectionFormSheet(
         title = stringResource(R.string.add_session),
-        kind = kind,
-        devicePath = path,
-        targetPath = targetPath,
-        baudRate = baudRate,
-        targetBaudRate = targetBaudRate,
-        dataBits = dataBits,
-        parity = parity,
-        stopBits = stopBits,
-        flowControl = flowControl,
-        lineEnding = lineEnding,
-        autoReconnect = autoReconnect,
-        openAfterCreate = openAfterCreate,
-        forwardDirection = forwardDirection,
-        onForwardDirectionChange = { forwardDirection = it },
+        state = formState.value,
         primaryAction = stringResource(R.string.action_create),
-        onKindChange = { kind = it },
-        onDevicePathChange = { path = it },
-        onTargetPathChange = { targetPath = it },
-        onBaudRateChange = { baudRate = it },
-        onTargetBaudRateChange = { targetBaudRate = it },
         commonBaudRates = commonBaudRates,
         onRememberBaudRate = onRememberBaudRate,
-        onDataBitsChange = { dataBits = it },
-        onParityChange = { parity = it },
-        onStopBitsChange = { stopBits = it },
-        onFlowControlChange = { flowControl = it },
-        onLineEndingChange = { lineEnding = it },
-        onAutoReconnectChange = { autoReconnect = it },
-        onOpenAfterCreateChange = { openAfterCreate = it },
+        onStateChange = { formState.value = it },
         onDismiss = onDismiss,
         onPrimaryAction = {
-            onCreate(
-                NewSessionDraft(
-                    kind = kind,
-                    devicePath = path,
-                    targetPath = targetPath,
-                    baudRate = baudRate,
-                    targetBaudRate = targetBaudRate,
-                    dataBits = dataBits,
-                    parity = parity,
-                    stopBits = stopBits,
-                    flowControl = flowControl,
-                    lineEnding = lineEnding,
-                    autoReconnect = autoReconnect,
-                    openAfterCreate = openAfterCreate,
-                    forwardDirection = forwardDirection
-                )
-            )
+            onCreate(formState.value.toNewSessionDraft())
             onDismiss()
         }
     )
@@ -137,41 +77,16 @@ fun AddSessionSheet(
 @Composable
 fun ConnectionFormSheet(
     title: String,
-    kind: SessionKind,
-    devicePath: String,
-    targetPath: String,
-    baudRate: String,
-    targetBaudRate: String = baudRate,
-    dataBits: String,
-    parity: String,
-    stopBits: String,
-    flowControl: String,
-    lineEnding: String,
-    autoReconnect: Boolean,
-    openAfterCreate: Boolean,
-    forwardDirection: ForwardDirection = ForwardDirection.BIDIRECTIONAL,
+    state: SessionFormState,
     primaryAction: String,
-    onKindChange: (SessionKind) -> Unit,
-    onDevicePathChange: (String) -> Unit,
-    onTargetPathChange: (String) -> Unit,
-    onBaudRateChange: (String) -> Unit,
-    onTargetBaudRateChange: (String) -> Unit = {},
     commonBaudRates: List<String> = emptyList(),
     onRememberBaudRate: (String) -> Unit = {},
-    onDataBitsChange: (String) -> Unit,
-    onParityChange: (String) -> Unit,
-    onStopBitsChange: (String) -> Unit,
-    onFlowControlChange: (String) -> Unit,
-    onLineEndingChange: (String) -> Unit,
-    onAutoReconnectChange: (Boolean) -> Unit,
-    onOpenAfterCreateChange: (Boolean) -> Unit,
-    onForwardDirectionChange: (ForwardDirection) -> Unit = {},
+    onStateChange: (SessionFormState) -> Unit,
     onDismiss: () -> Unit,
     onPrimaryAction: () -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
-    val selectedTabIndex = pagerState.currentPage
     val basicPageScrollState = rememberScrollState()
     val advancedPageScrollState = rememberScrollState()
 
@@ -184,74 +99,65 @@ fun ConnectionFormSheet(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(title, style = MaterialTheme.typography.headlineSmall)
-
-        TabRow(selectedTabIndex = selectedTabIndex) {
+        TabRow(selectedTabIndex = pagerState.currentPage) {
             Tab(
-                selected = selectedTabIndex == 0,
+                selected = pagerState.currentPage == 0,
                 onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                 text = { Text(stringResource(R.string.settings_tab_basic)) }
             )
             Tab(
-                selected = selectedTabIndex == 1,
+                selected = pagerState.currentPage == 1,
                 onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                 text = { Text(stringResource(R.string.settings_tab_advanced)) }
             )
         }
-
         HorizontalPager(
             state = pagerState,
             pageSize = PageSize.Fill,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             verticalAlignment = Alignment.Top
         ) { page ->
             if (page == 0) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(basicPageScrollState),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(basicPageScrollState),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        stringResource(R.string.field_connection_type),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(stringResource(R.string.field_connection_type), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
-                            selected = kind == SessionKind.Serial,
-                            onClick = { onKindChange(SessionKind.Serial) },
+                            selected = state.kind == SessionKind.Serial,
+                            onClick = { onStateChange(state.copy(kind = SessionKind.Serial)) },
                             label = { Text(stringResource(R.string.session_type_serial)) }
                         )
                         FilterChip(
-                            selected = kind == SessionKind.Forward,
-                            onClick = { onKindChange(SessionKind.Forward) },
+                            selected = state.kind == SessionKind.Forward,
+                            onClick = { onStateChange(state.copy(kind = SessionKind.Forward)) },
                             label = { Text(stringResource(R.string.session_type_forward)) }
                         )
                     }
                     DevicePathPicker(
                         label = stringResource(R.string.field_device_path),
-                        selectedPath = devicePath,
-                        onSelected = onDevicePathChange
+                        selectedPath = state.devicePath,
+                        onSelected = { onStateChange(state.copy(devicePath = it)) }
                     )
                     BaudRatePicker(
                         label = stringResource(R.string.field_baud_rate),
-                        selectedRate = baudRate,
+                        selectedRate = state.baudRate,
                         commonRates = commonBaudRates,
-                        onSelected = onBaudRateChange,
+                        onSelected = { onStateChange(state.copy(baudRate = it)) },
                         onRemember = onRememberBaudRate
                     )
-                    if (kind == SessionKind.Forward) {
+                    if (state.kind == SessionKind.Forward) {
                         DevicePathPicker(
                             label = stringResource(R.string.field_target_device_path),
-                            selectedPath = targetPath,
-                            onSelected = onTargetPathChange
+                            selectedPath = state.targetPath,
+                            onSelected = { onStateChange(state.copy(targetPath = it)) }
                         )
                         BaudRatePicker(
                             label = stringResource(R.string.field_target_baud_rate),
-                            selectedRate = targetBaudRate,
+                            selectedRate = state.targetBaudRate,
                             commonRates = commonBaudRates,
-                            onSelected = onTargetBaudRateChange,
+                            onSelected = { onStateChange(state.copy(targetBaudRate = it)) },
                             onRemember = onRememberBaudRate
                         )
                         val bidirectionalLabel = stringResource(R.string.forward_direction_bidirectional)
@@ -260,78 +166,58 @@ fun ConnectionFormSheet(
                         SerialChoiceRow(
                             label = stringResource(R.string.field_forward_direction),
                             options = listOf(bidirectionalLabel, primaryToSecondaryLabel, secondaryToPrimaryLabel),
-                            selected = when (forwardDirection) {
+                            selected = when (state.forwardDirection) {
                                 ForwardDirection.BIDIRECTIONAL -> bidirectionalLabel
                                 ForwardDirection.PRIMARY_TO_SECONDARY -> primaryToSecondaryLabel
                                 ForwardDirection.SECONDARY_TO_PRIMARY -> secondaryToPrimaryLabel
                             },
                             onSelected = { value ->
-                                onForwardDirectionChange(
-                                    when (value) {
-                                        primaryToSecondaryLabel -> ForwardDirection.PRIMARY_TO_SECONDARY
-                                        secondaryToPrimaryLabel -> ForwardDirection.SECONDARY_TO_PRIMARY
-                                        else -> ForwardDirection.BIDIRECTIONAL
-                                    }
+                                onStateChange(
+                                    state.copy(
+                                        forwardDirection = when (value) {
+                                            primaryToSecondaryLabel -> ForwardDirection.PRIMARY_TO_SECONDARY
+                                            secondaryToPrimaryLabel -> ForwardDirection.SECONDARY_TO_PRIMARY
+                                            else -> ForwardDirection.BIDIRECTIONAL
+                                        }
+                                    )
                                 )
                             }
                         )
                     }
-                    SerialFormatSummary(dataBits = dataBits, parity = parity, stopBits = stopBits)
+                    SerialFormatSummary(dataBits = state.dataBits, parity = state.parity, stopBits = state.stopBits)
                 }
             } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(advancedPageScrollState)
-                ) {
+                Column(modifier = Modifier.fillMaxWidth().verticalScroll(advancedPageScrollState)) {
                     SerialAdvancedFields(
-                        dataBits = dataBits,
-                        parity = parity,
-                        stopBits = stopBits,
-                        flowControl = flowControl,
-                        lineEnding = lineEnding,
-                        autoReconnect = autoReconnect,
-                        openAfterCreate = openAfterCreate,
-                        onDataBitsChange = onDataBitsChange,
-                        onParityChange = onParityChange,
-                        onStopBitsChange = onStopBitsChange,
-                        onFlowControlChange = onFlowControlChange,
-                        onLineEndingChange = onLineEndingChange,
-                        onAutoReconnectChange = onAutoReconnectChange,
-                        onOpenAfterCreateChange = onOpenAfterCreateChange
+                        dataBits = state.dataBits,
+                        parity = state.parity,
+                        stopBits = state.stopBits,
+                        flowControl = state.flowControl,
+                        lineEnding = state.lineEnding,
+                        autoReconnect = state.autoReconnect,
+                        openAfterCreate = state.openAfterCreate,
+                        onDataBitsChange = { onStateChange(state.copy(dataBits = it)) },
+                        onParityChange = { onStateChange(state.copy(parity = it)) },
+                        onStopBitsChange = { onStateChange(state.copy(stopBits = it)) },
+                        onFlowControlChange = { onStateChange(state.copy(flowControl = it)) },
+                        onLineEndingChange = { onStateChange(state.copy(lineEnding = it)) },
+                        onAutoReconnectChange = { onStateChange(state.copy(autoReconnect = it)) },
+                        onOpenAfterCreateChange = { onStateChange(state.copy(openAfterCreate = it)) }
                     )
                 }
             }
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onPrimaryAction, modifier = Modifier.weight(1f)) { Text(primaryAction) }
             OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.action_cancel))
             }
         }
     }
-
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun AddSessionSheetPreview() {
-    AddSessionSheet(
-        onDismiss = {},
-        commonBaudRates = listOf(
-            stringResource(R.string.baud_rate_9600),
-            stringResource(R.string.baud_rate_115200),
-            stringResource(R.string.baud_rate_921600)
-        )
-    )
+    AddSessionSheet(onDismiss = {})
 }
-
-
-
-
-
-

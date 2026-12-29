@@ -66,6 +66,9 @@ import com.iscolt.serialcom.serial.SerialSendMode
 import com.iscolt.serialcom.serial.TerminalMessage
 import com.iscolt.serialcom.serial.encodeSendPayload
 import com.iscolt.serialcom.ui.focus.clearFocusAndHideKeyboardOnTap
+import com.iscolt.serialcom.ui.components.TerminalInputBar
+import com.iscolt.serialcom.ui.components.TerminalLogView
+import com.iscolt.serialcom.ui.components.TerminalStatsRow
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.time.ZoneId
@@ -114,10 +117,6 @@ fun TerminalScreen(
         if (sendTargetPath !in devicePaths) {
             sendTargetPath = devicePaths.firstOrNull()
         }
-    }
-    LaunchedEffect(runtime.messages.lastOrNull(), showTimestamp, showFullTimestamp) {
-        withFrameNanos { }
-        logScrollState.scrollTo(logScrollState.maxValue)
     }
     fun sendInput(clearFocus: Boolean = false) {
         if (input.isNotBlank()) {
@@ -172,17 +171,7 @@ fun TerminalScreen(
             FilterChip(
                 selected = displayMode == SerialDisplayMode.HEX,
                 onClick = ::toggleDisplayMode,
-                label = {
-                    Text(
-                        stringResource(
-                            if (displayMode == SerialDisplayMode.HEX) {
-                                R.string.display_mode_hex
-                            } else {
-                                R.string.display_mode_text
-                            }
-                        )
-                    )
-                }
+                label = { Text(stringResource(if (displayMode == SerialDisplayMode.HEX) R.string.display_mode_hex else R.string.display_mode_text)) }
             )
             Text(
                 text = stringResource(R.string.action_clear_log),
@@ -190,243 +179,46 @@ fun TerminalScreen(
                 modifier = Modifier.clickable(onClick = onClearLog)
             )
         }
-
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             contentAlignment = Alignment.TopStart
         ) {
-            SelectionContainer {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(logScrollState)
-                        .padding(vertical = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                runtime.messages.forEach { message ->
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = formatMessageLabel(
-                                    message = message,
-                                    rxLabel = rxLabel,
-                                    txLabel = txLabel,
-                                    pathDirectionFormat = pathDirectionFormat
-                                ),
-                                modifier = Modifier.weight(1f),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (showTimestamp) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.terminal_timestamp_format,
-                                        formatTimestamp(message.timestampMillis, showFullTimestamp)
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                        formatPayloadLines(message, displayMode).forEach { payload ->
-                            Text(
-                                text = payload,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                    }
-                }
-            }
-        }
-
-        val inputShape = RoundedCornerShape(28.dp)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = if (devicePaths.size > 1) {
-                    Arrangement.spacedBy(8.dp)
-                } else {
-                    Arrangement.End
-                }
-            ) {
-                if (devicePaths.size > 1) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(targetScrollState),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = sendTargetLabel,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        devicePaths.forEach { path ->
-                            FilterChip(
-                                selected = sendTargetPath == path,
-                                onClick = { sendTargetPath = path },
-                                label = { Text(path.toCompactEndpointLabel()) }
-                            )
-                        }
-                    }
-                }
-                FilterChip(
-                    selected = sendMode == SerialSendMode.HEX,
-                    onClick = ::toggleSendMode,
-                    label = {
-                        Text(
-                            stringResource(
-                                if (sendMode == SerialSendMode.HEX) {
-                                    R.string.display_mode_hex
-                                } else {
-                                    R.string.display_mode_text
-                                }
-                            )
-                        )
-                    }
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
-                        .clip(inputShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            width = if (inputFocused) 2.dp else 1.dp,
-                            color = if (inputFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            shape = inputShape
-                        )
-                        .padding(start = 16.dp, end = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (runtime.lastError != null && runtime.state in setOf(
-                            com.iscolt.serialcom.serial.SerialSessionState.ERROR,
-                            com.iscolt.serialcom.serial.SerialSessionState.DISCONNECTED
-                        )
-                    ) {
-                        IconButton(
-                            onClick = { showAccessDetails = true },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_warning),
-                                contentDescription = stringResource(R.string.serial_access_status_icon_description),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    BasicTextField(
-                        value = input,
-                        onValueChange = {
-                            input = it
-                            inputError = false
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { inputFocused = it.isFocused },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { sendInput(clearFocus = true) }),
-                        decorationBox = { field ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (input.isEmpty()) {
-                                    Text(
-                                        if (sendMode == SerialSendMode.HEX) {
-                                            stringResource(R.string.terminal_hex_input_hint)
-                                        } else {
-                                            stringResource(R.string.terminal_input_hint)
-                                        },
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                field()
-                            }
-                        }
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (input.isNotBlank()) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            )
-                            .clickable(enabled = input.isNotBlank(), onClick = { sendInput(clearFocus = true) }),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_send),
-                            contentDescription = stringResource(R.string.send_icon_description),
-                            tint = if (input.isNotBlank()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-            if (inputError) {
-                Text(
-                    text = hexInputInvalid,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.rx_tx_format,
-                    formatBytes(runtime.rxBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes),
-                    formatBytes(runtime.txBytes, bytesUnitBytes, bytesUnitKilobytes, bytesUnitMegabytes)
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
+            TerminalLogView(
+                runtime = runtime,
+                displayMode = displayMode,
+                showTimestamp = showTimestamp,
+                showFullTimestamp = showFullTimestamp,
+                scrollState = logScrollState,
+                rxLabel = rxLabel,
+                txLabel = txLabel,
+                pathDirectionFormat = pathDirectionFormat
             )
-            runtime.lastError?.let { error ->
-                Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { showAccessDetails = true }
-                )
-            }
         }
+        TerminalInputBar(
+            input = input,
+            inputFocused = inputFocused,
+            inputError = inputError,
+            sendMode = sendMode,
+            devicePaths = devicePaths,
+            sendTargetPath = sendTargetPath,
+            targetScrollState = targetScrollState,
+            runtime = runtime,
+            onInputChange = { input = it; inputError = false },
+            onInputFocusChange = { inputFocused = it },
+            onTargetSelected = { sendTargetPath = it },
+            onToggleSendMode = ::toggleSendMode,
+            onShowAccessDetails = { showAccessDetails = true },
+            onSend = { sendInput(clearFocus = true) },
+            hexInputInvalid = hexInputInvalid
+        )
+        TerminalStatsRow(
+            runtime = runtime,
+            bytesUnitBytes = bytesUnitBytes,
+            bytesUnitKilobytes = bytesUnitKilobytes,
+            bytesUnitMegabytes = bytesUnitMegabytes,
+            onShowError = { showAccessDetails = true }
+        )
     }
-
     if (showAccessDetails && runtime.lastError != null) {
         ModalBottomSheet(
             onDismissRequest = { showAccessDetails = false },
@@ -534,59 +326,6 @@ private fun SerialAccessDetailsSheetPreview() {
         onRetry = {},
         onDismiss = {}
     )
-}
-
-private fun formatMessageLabel(
-    message: TerminalMessage,
-    rxLabel: String,
-    txLabel: String,
-    pathDirectionFormat: String
-): String = when {
-    message.isTx && message.sourcePath != null && message.targetPath != null ->
-        pathDirectionFormat.format(
-            "$txLabel ${message.sourcePath.toCompactEndpointLabel()}",
-            message.targetPath.toCompactEndpointLabel()
-        )
-    message.isTx && message.targetPath != null ->
-        "$txLabel ${message.targetPath.toCompactEndpointLabel()}"
-    message.isTx -> txLabel
-    else -> rxLabel
-}
-
-private fun String.toCompactEndpointLabel(): String = substringAfterLast('/')
-
-private fun formatPayloadLines(message: TerminalMessage, mode: SerialDisplayMode): List<String> {
-    if (mode == SerialDisplayMode.HEX) {
-        return message.data
-            .joinToString(" ") { byte -> "%02X".format(byte.toInt() and 0xFF) }
-            .takeUnless(String::isEmpty)
-            ?.let(::listOf)
-            .orEmpty()
-    }
-
-    return String(message.data, StandardCharsets.UTF_8)
-        .replace("\r\n", "\n")
-        .replace('\r', '\n')
-        .split('\n')
-        .dropLastWhile(String::isEmpty)
-}
-
-private fun formatTimestamp(timestampMillis: Long, full: Boolean): String {
-    val pattern = if (full) "yyyy-MM-dd HH:mm:ss" else "HH:mm:ss"
-    return DateTimeFormatter.ofPattern(pattern)
-        .withZone(ZoneId.systemDefault())
-        .format(Instant.ofEpochMilli(timestampMillis))
-}
-
-private fun formatBytes(
-    bytes: Long,
-    bytesTemplate: String,
-    kilobytesTemplate: String,
-    megabytesTemplate: String
-): String = when {
-    bytes >= 1024 * 1024 -> megabytesTemplate.format(bytes.toDouble() / (1024 * 1024))
-    bytes >= 1024 -> kilobytesTemplate.format(bytes.toDouble() / 1024)
-    else -> bytesTemplate.format(bytes)
 }
 
 @Preview(showBackground = true)
