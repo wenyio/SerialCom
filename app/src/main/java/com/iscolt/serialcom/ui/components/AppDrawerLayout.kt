@@ -33,8 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -54,7 +52,11 @@ fun AppDrawerLayout(
     val drawerAnimation = remember { Animatable(0f) }
     var drawerOffsetPx by remember { mutableFloatStateOf(0f) }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
+    ) {
         val drawerWidth = minOf(maxWidth * 0.82f, 400.dp)
         val density = LocalDensity.current
         val drawerWidthPx = with(density) { drawerWidth.toPx() }
@@ -137,13 +139,7 @@ fun AppDrawerLayout(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset(x = mainOffset)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.04f)),
-                            startX = 0f,
-                            endX = with(density) { 24.dp.toPx() }
-                        )
-                    )
+                    .clip(mainContentShape)
                     .pointerInput(drawerWidthPx) {
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { _, dragAmount ->
@@ -169,7 +165,7 @@ fun AppDrawerLayout(
                 .width(drawerWidth)
                 .fillMaxHeight()
                 .offset(x = drawerOffset)
-                .background(androidx.compose.material3.MaterialTheme.colorScheme.surface)
+                .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
                 .then(dragModifier(true))
                 .zIndex(2f)
         ) {
@@ -182,5 +178,3 @@ fun AppDrawerLayout(
         }
     }
 }
-
-

@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val projectVersionName = "1.0.0"
+val projectVersionName = "1.0.1"
 val versionParts = projectVersionName.substringBefore('-').substringBefore('+').split('.').map(String::toInt)
 val projectVersionCode = versionParts[0] * 1_000_000 + versionParts[1] * 1_000 + versionParts[2]
 
