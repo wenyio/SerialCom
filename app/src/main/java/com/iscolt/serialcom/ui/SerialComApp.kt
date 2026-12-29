@@ -1,6 +1,7 @@
 package com.iscolt.serialcom.ui
 
 import android.app.Activity
+import android.view.RoundedCorner
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -256,8 +257,20 @@ fun SerialComApp() {
         } else {
             0f
         }
-        val cornerRadius = 32.dp * drawerProgress
-
+        val screenCornerRadius = remember(view, density) {
+            val insets = view.rootWindowInsets
+            val radiusPx = maxOf(
+                insets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0,
+                insets?.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)?.radius ?: 0,
+                insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius ?: 0,
+                insets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius ?: 0
+            )
+            if (radiusPx > 0) {
+                with(density) { radiusPx.toDp() }
+            } else {
+                32.dp
+            }
+        }
         fun settleDrawer() {
             animateDrawerTo(
                 if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
@@ -304,8 +317,8 @@ fun SerialComApp() {
                 .offset(x = mainOffset)
                 .clip(
                     RoundedCornerShape(
-                        topStart = cornerRadius,
-                        bottomStart = cornerRadius
+                        topStart = screenCornerRadius,
+                        bottomStart = screenCornerRadius
                     )
                 )
                 .then(mainContentSwipeModifier)
