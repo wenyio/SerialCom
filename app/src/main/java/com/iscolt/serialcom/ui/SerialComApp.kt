@@ -541,7 +541,7 @@ fun SerialComApp() {
                 .width(drawerWidth)
                 .fillMaxHeight()
                 .offset(x = drawerOffset)
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .pointerInput(drawerWidthPx) {
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { _, dragAmount ->
