@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -271,6 +272,11 @@ fun SerialComApp() {
                 32.dp
             }
         }
+        val mainContentShape = RoundedCornerShape(
+            topStart = screenCornerRadius,
+            bottomStart = screenCornerRadius
+        )
+        val drawerEdgeElevation = 4.dp * drawerProgress
         fun settleDrawer() {
             animateDrawerTo(
                 if (drawerOffsetPx >= drawerWidthPx * 0.5f) drawerWidthPx else 0f
@@ -315,12 +321,8 @@ fun SerialComApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = mainOffset)
-                .clip(
-                    RoundedCornerShape(
-                        topStart = screenCornerRadius,
-                        bottomStart = screenCornerRadius
-                    )
-                )
+                .shadow(drawerEdgeElevation, mainContentShape, clip = false)
+                .clip(mainContentShape)
                 .then(mainContentSwipeModifier)
         ) {
             if (screen == AppScreen.Settings) {
